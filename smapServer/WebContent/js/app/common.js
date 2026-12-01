@@ -685,8 +685,85 @@ function updateUserDetails(data, getOrganisationsFn, getEnterprisesFn, getServer
 		$('#my_signature').attr("src", "/surveyKPI/file/" + data.signature + "/users?type=sig");
 	}
 
+	// Hide the modules an administrator has hidden from this user
+	hideModules(data.hidden_modules);
+
 	// Hide any menus that have been disabled by custom java scripts
 	$('.perm_dis_menu').hide();
+}
+
+/*
+ * The modules in the Modules menu and the pages they open on.  The same list, with the security groups that give
+ * access to each, is in SmapModules.java on the server, keep them in step.
+ */
+var gModules = [
+	{name: "edit", lang: "c_edit", pages: ["/edit.html"]},
+	{name: "admin", lang: "m_admin", pages: ["/app/fieldManager/surveyManagement.html"]},
+	{name: "webforms", lang: "m_web_forms", pages: ["/app/myWork/index.html"]},
+	{name: "console", lang: "m_console", pages: ["/app/tasks/managed_forms.html"]},
+	{name: "analysis", lang: "m_analysis", pages: ["/app/fieldAnalysis/index.html"]},
+	{name: "workflow", lang: "m_workflow", pages: ["/app/tasks/workflow.html", "/app/tasks/taskManagement.html"]},
+	{name: "mailouts", lang: "c_campaigns", pages: ["/app/tasks/campaign.html"]},
+	{name: "api", lang: "c_api", pages: ["/app/api.html"]},
+	{name: "reports", lang: "m_reports", pages: ["/app/reports.html"]},
+	{name: "locations", lang: "m_locations", pages: ["/app/userTrail.html"]},
+	{name: "operations", lang: "m_operations", pages: ["/app/operations.html"]},
+	{name: "billing", lang: "m_billing", pages: ["/app/fieldManager/billing.html"]},
+	{name: "privacy", lang: "m_privacy", pages: ["/app/fieldManager/privacy.html"]}
+];
+
+/*
+ * The groups that give access to each module, as in SmapModules.java.  An empty list means any user
+ */
+var gModuleGroups = {
+	edit: [1, 2], admin: [1, 2], webforms: [], console: [1, 2, 5], analysis: [2, 7], workflow: [1, 2, 5, 11],
+	mailouts: [1, 2], api: [1, 2], reports: [1, 2, 5, 11], locations: [1, 2], operations: [1], billing: [4, 8, 1], privacy: [16]
+};
+
+/*
+ * True if a user with these security group ids can use the module
+ */
+function moduleAllowed(name, groupIds) {
+	var needs = gModuleGroups[name];
+	if(!needs) {
+		return false;
+	}
+	if(needs.length === 0) {
+		return true;
+	}
+	for(var i = 0; i < needs.length; i++) {
+		if(groupIds.indexOf(needs[i]) >= 0) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/*
+ * Hide the hidden modules (a comma separated list) in the Modules menu and in the home page's menu bar.
+ * This only changes the menus, what a user can reach is set by their security groups.
+ */
+function hideModules(hidden) {
+	var names = (hidden || "").split(",").map(function(m) { return m.trim(); }).filter(function(m) { return m.length > 0; });
+	if(names.length === 0) {
+		return;
+	}
+	var pages = [];
+	gModules.forEach(function(m) {
+		if(names.indexOf(m.name) >= 0) {
+			pages = pages.concat(m.pages);
+		}
+	});
+	$('[aria-labelledby="m_modules"] a[href], .navbar-nav > li.nav-item > a[href]').each(function() {
+		var href = $(this).attr('href').split('?')[0].split('#')[0];
+		if(pages.indexOf(href) >= 0) {
+			var $item = $(this).closest('.navbar-nav > li.nav-item');
+			if(!$item.length || $(this).closest('.dropdown-menu').length) {
+				$item = $(this);
+			}
+			$item.addClass('module_hidden d-none').hide();
+		}
+	});
 }
 
 function addLanguageOptions($elem, current) {
@@ -7745,6 +7822,9 @@ function handleLogout(data) {
 }
 
 export {
+	gModules,
+	moduleAllowed,
+	hideModules,
 	warnRoleNeedsMultipleAssignees,
 	addDatePickList,
 	addFormPickList,

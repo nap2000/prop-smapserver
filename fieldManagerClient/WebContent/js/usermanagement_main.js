@@ -42,7 +42,9 @@ import {
 	validGeneralName,
 	validateEmails,
 	displayAsImage,
-	executeUsageReport
+	executeUsageReport,
+	gModules,
+	moduleAllowed
 } from "common";
 
 const $ = window.$;
@@ -292,6 +294,11 @@ const moment = window.moment;
 			$('#user_projects').find('input:checked').each(function(index) {
 				user.projects[index] = {id: $(this).val()};
 			});
+			// Modules hidden from the user's Modules menu, and the module they start in
+			user.hidden_modules = $('#user_modules').find('input:not(:checked)').map(function() {
+				return $(this).val();
+			}).get().join(',');
+			user.start_module = $('#user_start_module').val() || '';
 			$('#user_roles').find('input:checked').each(function(index) {
 				user.roles[index] = {id: $(this).val()};
 			});
@@ -1147,6 +1154,67 @@ const moment = window.moment;
 	/*
 	 * Show the user dialog
 	 */
+	/*
+	 * The modules of the Modules menu, each ticked when it is shown to the user, and the module the user starts in
+	 */
+	function showUserModules(user) {
+		var hidden = (user && user.hidden_modules ? user.hidden_modules : '').split(','),
+			h = [],
+			idx = -1;
+		for(var i = 0; i < gModules.length; i++) {
+			var m = gModules[i];
+			h[++idx] = '<div class="form-check ms-2">';
+			h[++idx] = '<input type="checkbox" class="form-check-input" id="user_modules_cb' + i + '" name="user_modules_cb" value="' + htmlEncode(m.name) + '"';
+			if(hidden.indexOf(m.name) < 0) {
+				h[++idx] = ' checked="checked"';
+			}
+			h[++idx] = '/> <label class="form-check-label" for="user_modules_cb' + i + '">';
+			h[++idx] = htmlEncode(localise.set[m.lang] || m.name);
+			h[++idx] = '</label></div>';
+		}
+		$('#user_modules').empty().append(h.join(''));
+		$('#user_start_module').data('start', user && user.start_module ? user.start_module : '');
+		$('#user_modules input, #user_groups input').off('change.modules').on('change.modules', updateStartModules);
+		$('#user_start_module').off('change.modules').on('change.modules', function() {
+			$(this).data('start', $(this).val());
+		});
+		updateStartModules();
+	}
+
+	/*
+	 * Admin cannot be hidden from a user with the Admin group, they would lose the page where this is set.
+	 * The start module can be any module the ticked groups give access to that is shown.
+	 */
+	function updateStartModules() {
+		var groupIds = $('#user_groups').find('input:checked').map(function() {
+				return Number($(this).val());
+			}).get(),
+			isAdmin = groupIds.indexOf(globals.GROUP_ADMIN) >= 0,
+			$admin = $('#user_modules input[value="admin"]'),
+			$start = $('#user_start_module'),
+			current = $start.data('start') || '',
+			h = [],
+			idx = -1;
+
+		if(isAdmin) {
+			$admin.prop('checked', true).prop('disabled', true);
+		} else {
+			$admin.prop('disabled', false);
+		}
+
+		h[++idx] = '<option value="">' + htmlEncode(localise.set["u_start_default"]) + '</option>';
+		for(var i = 0; i < gModules.length; i++) {
+			var m = gModules[i];
+			var shown = $('#user_modules input[value="' + m.name + '"]').prop('checked');
+			if(shown && moduleAllowed(m.name, groupIds)) {
+				h[++idx] = '<option value="' + htmlEncode(m.name) + '">' + htmlEncode(localise.set[m.lang] || m.name) + '</option>';
+			}
+		}
+		$start.empty().append(h.join(''));
+		// Keep the chosen module while it can still be chosen
+		$start.val($start.find('option').filter(function() { return this.value === current; }).length ? current : '');
+	}
+
 	function openUserDialog(existing, userIndex, oo) {
 		'use strict';
 		var i,
@@ -1196,6 +1264,9 @@ const moment = window.moment;
 			}
 		}
 		$user_groups.empty().append(h.join(''));
+
+		// Add modules, ticked when shown in the user's Modules menu
+		showUserModules(existing ? gUsers[userIndex] : undefined);
 
 		// Add projects
 		filter_project = $('#project_name').val();
