@@ -1182,6 +1182,7 @@ const moment = window.moment;
 	}
 
 	/*
+	 * Only the modules the ticked groups give access to are listed, they follow the groups as they are ticked.
 	 * Admin cannot be hidden from a user with the Admin group, they would lose the page where this is set.
 	 * The start module can be any module the ticked groups give access to that is shown.
 	 */
@@ -1200,6 +1201,11 @@ const moment = window.moment;
 			$admin.prop('checked', true).prop('disabled', true);
 		} else {
 			$admin.prop('disabled', false);
+		}
+
+		for(var j = 0; j < gModules.length; j++) {
+			$('#user_modules input[value="' + gModules[j].name + '"]').closest('.form-check')
+				.toggleClass('d-none', !moduleAllowed(gModules[j].name, groupIds));
 		}
 
 		h[++idx] = '<option value="">' + htmlEncode(localise.set["u_start_default"]) + '</option>';
