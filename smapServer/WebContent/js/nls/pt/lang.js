@@ -2067,12 +2067,15 @@ define({
     "cbk_multiple": "Pode ser selecionado mais de um valor",
     "cbk_search": "Pesquisar",
     "cbk_pdf": "Criar PDF",
-    "cbk_xlsx": "Dicionário de dados",
     "cbk_contents": "Índice",
     "cbk_no_match": "Nenhuma pergunta corresponde à pesquisa",
     "cbk_no_survey": "O inquérito não foi encontrado ou não tem acesso a ele",
     "cbk_unsaved": "O livro de códigos mostra o inquérito guardado. Guarde primeiro as suas alterações.",
     "cbk_hidden": "Não mostrado ao utilizador",
     "sm_open_webform": "Abrir formulário web",
-    "sm_link_active": "A ligação pública está ativa"
+    "sm_link_active": "A ligação pública está ativa",
+    "cbk_export": "Exportar",
+    "cbk_ddi": "DDI Codebook 2.5 (XML)",
+    "cbk_datapackage": "Frictionless Data Package (JSON)",
+    "cbk_stats_note": "Os rótulos SPSS e Stata estão incluídos nos dados exportados a partir de Análise"
 });

@@ -2163,12 +2163,15 @@ define({
     "cbk_multiple": "More than one value can be selected",
     "cbk_search": "Search",
     "cbk_pdf": "Create PDF",
-    "cbk_xlsx": "Data dictionary",
     "cbk_contents": "Contents",
     "cbk_no_match": "No questions match the search",
     "cbk_no_survey": "The survey was not found or you do not have access to it",
     "cbk_unsaved": "The codebook shows the saved survey. Save your changes first.",
     "cbk_hidden": "Not shown to the user",
     "sm_open_webform": "Open web form",
-    "sm_link_active": "Public link is active"
+    "sm_link_active": "Public link is active",
+    "cbk_export": "Export",
+    "cbk_ddi": "DDI Codebook 2.5 (XML)",
+    "cbk_datapackage": "Frictionless Data Package (JSON)",
+    "cbk_stats_note": "SPSS and Stata labels are included with data exported from Analysis"
 });

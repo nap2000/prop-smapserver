@@ -2067,12 +2067,15 @@ define({
     "cbk_multiple": "Можна вибрати кілька значень",
     "cbk_search": "Пошук",
     "cbk_pdf": "Створити PDF",
-    "cbk_xlsx": "Словник даних",
     "cbk_contents": "Зміст",
     "cbk_no_match": "Жодне питання не відповідає пошуку",
     "cbk_no_survey": "Опитування не знайдено або у вас немає до нього доступу",
     "cbk_unsaved": "Кодова книга показує збережене опитування. Спочатку збережіть зміни.",
     "cbk_hidden": "Не показується користувачу",
     "sm_open_webform": "Відкрити вебформу",
-    "sm_link_active": "Публічне посилання активне"
+    "sm_link_active": "Публічне посилання активне",
+    "cbk_export": "Експорт",
+    "cbk_ddi": "DDI Codebook 2.5 (XML)",
+    "cbk_datapackage": "Frictionless Data Package (JSON)",
+    "cbk_stats_note": "Мітки SPSS і Stata додаються до даних, експортованих з розділу Аналіз"
 });

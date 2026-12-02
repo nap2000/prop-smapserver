@@ -2069,12 +2069,15 @@ define({
     "cbk_multiple": "एक से अधिक मान चुने जा सकते हैं",
     "cbk_search": "खोजें",
     "cbk_pdf": "PDF बनाएँ",
-    "cbk_xlsx": "डेटा शब्दकोश",
     "cbk_contents": "विषय-सूची",
     "cbk_no_match": "खोज से कोई प्रश्न मेल नहीं खाता",
     "cbk_no_survey": "सर्वेक्षण नहीं मिला या आपके पास इसकी पहुँच नहीं है",
     "cbk_unsaved": "कोडबुक सहेजा गया सर्वेक्षण दिखाती है। पहले अपने बदलाव सहेजें।",
     "cbk_hidden": "उपयोगकर्ता को नहीं दिखाया जाता",
     "sm_open_webform": "वेब फ़ॉर्म खोलें",
-    "sm_link_active": "सार्वजनिक लिंक सक्रिय है"
+    "sm_link_active": "सार्वजनिक लिंक सक्रिय है",
+    "cbk_export": "निर्यात",
+    "cbk_ddi": "DDI Codebook 2.5 (XML)",
+    "cbk_datapackage": "Frictionless Data Package (JSON)",
+    "cbk_stats_note": "SPSS और Stata लेबल विश्लेषण से निर्यात किए गए डेटा के साथ शामिल हैं"
 });

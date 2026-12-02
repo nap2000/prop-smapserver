@@ -2068,12 +2068,15 @@ define({
     "cbk_multiple": "Plusieurs valeurs peuvent être sélectionnées",
     "cbk_search": "Rechercher",
     "cbk_pdf": "Créer le PDF",
-    "cbk_xlsx": "Dictionnaire de données",
     "cbk_contents": "Sommaire",
     "cbk_no_match": "Aucune question ne correspond à la recherche",
     "cbk_no_survey": "L'enquête est introuvable ou vous n'y avez pas accès",
     "cbk_unsaved": "Le livre de codes affiche l'enquête enregistrée. Enregistrez d'abord vos modifications.",
     "cbk_hidden": "Non affiché à l'utilisateur",
     "sm_open_webform": "Ouvrir le formulaire web",
-    "sm_link_active": "Le lien public est actif"
+    "sm_link_active": "Le lien public est actif",
+    "cbk_export": "Exporter",
+    "cbk_ddi": "DDI Codebook 2.5 (XML)",
+    "cbk_datapackage": "Frictionless Data Package (JSON)",
+    "cbk_stats_note": "Les libellés SPSS et Stata sont inclus dans les données exportées depuis Analyse"
 });

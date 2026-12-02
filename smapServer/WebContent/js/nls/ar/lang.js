@@ -2068,12 +2068,15 @@ define({
     "cbk_multiple": "يمكن اختيار أكثر من قيمة",
     "cbk_search": "بحث",
     "cbk_pdf": "إنشاء PDF",
-    "cbk_xlsx": "قاموس البيانات",
     "cbk_contents": "المحتويات",
     "cbk_no_match": "لا توجد أسئلة تطابق البحث",
     "cbk_no_survey": "لم يتم العثور على الاستبيان أو ليس لديك صلاحية الوصول إليه",
     "cbk_unsaved": "يعرض دليل الترميز الاستبيان المحفوظ. احفظ تغييراتك أولاً.",
     "cbk_hidden": "لا يُعرض للمستخدم",
     "sm_open_webform": "فتح نموذج الويب",
-    "sm_link_active": "الرابط العام نشط"
+    "sm_link_active": "الرابط العام نشط",
+    "cbk_export": "تصدير",
+    "cbk_ddi": "DDI Codebook 2.5 (XML)",
+    "cbk_datapackage": "Frictionless Data Package (JSON)",
+    "cbk_stats_note": "تُضمَّن تسميات SPSS وStata مع البيانات المصدَّرة من التحليل"
 });

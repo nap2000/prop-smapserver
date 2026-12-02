@@ -68,8 +68,9 @@ $(document).ready(function() {
 		downloadFile(url);
 	});
 
-	$('#cb_xlsx').on('click', function() {
-		downloadFile("/surveyKPI/codebook/" + gSurveyId + "/xlsx?" + query());
+	$('.cb_export').on('click', function() {
+		var standard = $(this).data('standard');
+		downloadFile("/surveyKPI/codebook/" + gSurveyId + "/export?standard=" + encodeURIComponent(standard) + "&" + query());
 	});
 
 	load();

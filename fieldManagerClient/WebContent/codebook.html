@@ -144,7 +144,15 @@ along with SMAP.  If not, see <http://www.gnu.org/licenses/>.
 		</div>
 		<div class="col-auto">
 			<button type="button" id="cb_pdf" class="btn btn-primary btn-sm"><i class="fas fa-file-pdf" aria-hidden="true"></i> <span class="lang" data-lang="cbk_pdf">Create PDF</span></button>
-			<button type="button" id="cb_xlsx" class="btn btn-outline-secondary btn-sm"><i class="fas fa-file-excel" aria-hidden="true"></i> <span class="lang" data-lang="cbk_xlsx">Data dictionary</span></button>
+			<div class="btn-group">
+				<button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="fas fa-file-export" aria-hidden="true"></i> <span class="lang" data-lang="cbk_export">Export</span></button>
+				<ul class="dropdown-menu">
+					<li><button type="button" class="dropdown-item cb_export" data-standard="ddi"><span class="lang" data-lang="cbk_ddi">DDI Codebook 2.5 (XML)</span></button></li>
+					<li><button type="button" class="dropdown-item cb_export" data-standard="datapackage"><span class="lang" data-lang="cbk_datapackage">Frictionless Data Package (JSON)</span></button></li>
+					<li><hr class="dropdown-divider"></li>
+					<li><span class="dropdown-item-text small text-muted lang" data-lang="cbk_stats_note"></span></li>
+				</ul>
+			</div>
 		</div>
 	</div>
 
