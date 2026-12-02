@@ -171,10 +171,11 @@ import {
                 } else if(type === "xls_edited") {
                     docURL = "/surveyKPI/xlsForm/" + gSelectedTemplateId + "?filetype=" + "xlsx";
                 } else if(type === "codebook") {
-                    // The codebook is a page, with buttons on it to create the pdf and data dictionary
-                    window.open("/app/fieldManager/codebook.html?id=" + encodeURIComponent(gSelectedTemplateId)
-                        + "&lang=" + encodeURIComponent(language || ""), "_blank", "noopener");
-                    return;
+                    docURL = "/surveyKPI/codebook/" + encodeURIComponent(gSelectedTemplateId) + "/pdf?language=" + encodeURIComponent(language || "")
+                        + "&tz=" + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+                    if(orientation === "landscape") {
+                        docURL += "&landscape=true";
+                    }
                 } else {
                     docURL = "/surveyKPI/survey/" + gSelectedTemplateId + "/download?type=" + type + "&language=" + language;
                 }
@@ -221,6 +222,9 @@ import {
                     $('.pdf_elements').show();
                 } else {
                     $('.pdf_elements').hide();
+                }
+                if(type === "codebook") {
+                    $('.pdf_orientation').show();
                 }
             });
 

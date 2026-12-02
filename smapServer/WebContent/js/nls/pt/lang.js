@@ -2070,5 +2070,6 @@ define({
     "cbk_xlsx": "Dicionário de dados",
     "cbk_contents": "Índice",
     "cbk_no_match": "Nenhuma pergunta corresponde à pesquisa",
-    "cbk_no_survey": "O inquérito não foi encontrado ou não tem acesso a ele"
+    "cbk_no_survey": "O inquérito não foi encontrado ou não tem acesso a ele",
+    "cbk_unsaved": "O livro de códigos mostra o inquérito guardado. Guarde primeiro as suas alterações."
 });

@@ -427,6 +427,19 @@ $(function() {
 		$("#infoCancel").focus();
 	});
 
+    $('#m_codebook').off().click(function() {	// Open the codebook of the saved survey in a new tab
+		if(globals.changes.length > 0) {
+			bootbox.alert(localise.set["cbk_unsaved"]);
+		} else if(globals.gCurrentSurvey > 0) {
+			var url = "/app/fieldManager/codebook.html?id=" + encodeURIComponent(globals.gCurrentSurvey);
+			var survey = globals.model.survey;
+			if(survey && survey.languages && survey.languages[globals.gLanguage]) {
+				url += "&lang=" + encodeURIComponent(survey.languages[globals.gLanguage].name);
+			}
+			window.open(url, "_blank", "noopener");
+		}
+	});
+
     $('#m_export').off().click(function() {	// Export to XLS
         if($(this).closest('li').hasClass('disabled')) {
             bootbox.alert(localise.set["ed_cx"]);
