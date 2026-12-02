@@ -716,6 +716,14 @@ import {
                     h[++idx] = '<i class="fas fa-eye"></i>';
                     h[++idx] = '</a>';
 
+                    h[++idx] = '<a class="btn survey_codebook" target="_blank" rel="noopener" aria-label="';     // Codebook
+                    h[++idx] = htmlEncode(localise.set["ft_codebook"]);
+                    h[++idx] = '" title="';
+                    h[++idx] = htmlEncode(localise.set["ft_codebook"]);
+                    h[++idx] = '" href="/app/fieldManager/codebook.html?id=';
+                    h[++idx] = encodeURIComponent(survey.id);
+                    h[++idx] = '"><i class="fas fa-book"></i></a>';
+
                     if(survey.publicLink && survey.publicLink.trim().length > 0) {              // Link
                         h[++idx] = '<button class="btn btn-primary survey_link" aria-label="Manage public link" value="';
                     } else {
