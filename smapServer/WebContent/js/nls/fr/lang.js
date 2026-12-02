@@ -2072,5 +2072,6 @@ define({
     "cbk_contents": "Sommaire",
     "cbk_no_match": "Aucune question ne correspond à la recherche",
     "cbk_no_survey": "L'enquête est introuvable ou vous n'y avez pas accès",
-    "cbk_unsaved": "Le livre de codes affiche l'enquête enregistrée. Enregistrez d'abord vos modifications."
+    "cbk_unsaved": "Le livre de codes affiche l'enquête enregistrée. Enregistrez d'abord vos modifications.",
+    "cbk_hidden": "Non affiché à l'utilisateur"
 });

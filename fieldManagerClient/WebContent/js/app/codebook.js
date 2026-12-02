@@ -239,6 +239,9 @@ function variableRow(v) {
 	if(v.hint) {
 		$q.append($('<span class="cb-sub">').text(v.hint));
 	}
+	if(v.hidden) {
+		$q.append($('<span class="cb-sub">').text(localise.set["cbk_hidden"] || ''));
+	}
 	$tr.append($q);
 
 	var $values = $('<td>');
@@ -257,6 +260,8 @@ function variableRow(v) {
 		}
 	} else if(v.choicesSource) {
 		$values.append($('<span class="cb-sub">').text((localise.set["cbk_choices_from"] || 'Choices from') + ': ' + v.choicesSource));
+	} else if(v.format) {
+		$values.append($('<span>').text(v.format));
 	}
 	if(v.type === 'select_multiple') {
 		$values.append($('<span class="cb-sub">').text(localise.set["cbk_multiple"] || ''));
@@ -289,7 +294,7 @@ function addRule($td, key, value, isText) {
 }
 
 function searchText(v) {
-	var parts = [v.name, v.label, v.hint, v.type, v.listName, v.group];
+	var parts = [v.name, v.label, v.hint, v.type, v.format, v.listName, v.group];
 	(v.choices || []).forEach(function(c) {
 		parts.push(c.value, c.label);
 	});
