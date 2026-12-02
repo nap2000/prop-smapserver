@@ -170,6 +170,11 @@ import {
                     }
                 } else if(type === "xls_edited") {
                     docURL = "/surveyKPI/xlsForm/" + gSelectedTemplateId + "?filetype=" + "xlsx";
+                } else if(type === "codebook") {
+                    // The codebook is a page, with buttons on it to create the pdf and data dictionary
+                    window.open("/app/fieldManager/codebook.html?id=" + encodeURIComponent(gSelectedTemplateId)
+                        + "&lang=" + encodeURIComponent(language || ""), "_blank", "noopener");
+                    return;
                 } else {
                     docURL = "/surveyKPI/survey/" + gSelectedTemplateId + "/download?type=" + type + "&language=" + language;
                 }
@@ -832,7 +837,7 @@ import {
                 populateLanguageSelect(gSelectedTemplateId, $('#download_language'));
 
                 gSelectedTemplateName = $(this).parent().siblings(".displayName").text();
-                $('h4', '#download_template').html(localise.set["c_download"] + " " + gSelectedTemplateName);
+                $('.modal-title', '#download_template').text(localise.set["c_download"] + " " + gSelectedTemplateName);
                 $('#dtversion').html(surveyVersion);
                 if(loadedFromXLS) {
                     $('#dtorigxls').show();
