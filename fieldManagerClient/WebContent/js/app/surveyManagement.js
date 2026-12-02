@@ -706,37 +706,66 @@ import {
 
                     h[++idx] = '<td>';
 
-                    h[++idx] = '<a class="btn survey_view" aria-label="View web form" data-sid="';
-                    h[++idx] = survey.id;
-                    h[++idx] = '" href="/app/myWork/webForm/';                    // Webform
-                    h[++idx] = survey.ident;
-                    h[++idx] = addCacheBuster("");
-                    h[++idx] = '" target="_blank">'
-
-                    h[++idx] = '<i class="fas fa-eye"></i>';
-                    h[++idx] = '</a>';
-
-                    h[++idx] = '<a class="btn survey_codebook" target="_blank" rel="noopener" aria-label="';     // Codebook
-                    h[++idx] = htmlEncode(localise.set["ft_codebook"]);
-                    h[++idx] = '" title="';
-                    h[++idx] = htmlEncode(localise.set["ft_codebook"]);
-                    h[++idx] = '" href="/app/fieldManager/codebook.html?id=';
-                    h[++idx] = encodeURIComponent(survey.id);
-                    h[++idx] = '"><i class="fas fa-book"></i></a>';
-
-                    if(survey.publicLink && survey.publicLink.trim().length > 0) {              // Link
-                        h[++idx] = '<button class="btn btn-primary survey_link" aria-label="Manage public link" value="';
+                    /*
+                     * Actions menu
+                     * The menu is positioned fixed so that the scrolling table does not clip it
+                     */
+                    var hasPublicLink = survey.publicLink && survey.publicLink.trim().length > 0;
+                    h[++idx] = '<div class="dropdown">';
+                    // A survey with an active public link stands out without opening the menu
+                    if(hasPublicLink) {
+                        h[++idx] = '<button class="btn btn-sm btn-warning dropdown-toggle" type="button" data-bs-toggle="dropdown"';
+                        h[++idx] = ' title="';
+                        h[++idx] = htmlEncode(localise.set["sm_link_active"]);
+                        h[++idx] = '"';
                     } else {
-                        h[++idx] = '<button class="btn btn-info survey_link" aria-label="Manage public link" value="';
+                        h[++idx] = '<button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"';
                     }
-                    h[++idx] = i;
-                    h[++idx] = '">';
-                    h[++idx] = '<i class="fa fa-share-alt"></i>';
+                    h[++idx] = ' data-bs-popper-config=\'{"strategy":"fixed"}\' aria-expanded="false">';
+                    if(hasPublicLink) {
+                        h[++idx] = '<i class="fa fa-share-alt me-1" aria-hidden="true"></i>';
+                        h[++idx] = '<span class="visually-hidden">';
+                        h[++idx] = htmlEncode(localise.set["sm_link_active"]);
+                        h[++idx] = ', </span>';
+                    }
+                    h[++idx] = htmlEncode(localise.set["c_actions"]);
                     h[++idx] = '</button>';
+                    h[++idx] = '<ul class="dropdown-menu dropdown-menu-end">';
 
-                    h[++idx] = '<button class="btn pdf_td" aria-label="Download survey" value="';                            // Download
+                    h[++idx] = '<li><a class="dropdown-item survey_view" target="_blank" data-sid="';      // Webform
                     h[++idx] = survey.id;
-                    h[++idx] = '"><i class="fas fa-download"></i></button>';
+                    h[++idx] = '" href="/app/myWork/webForm/';
+                    h[++idx] = encodeURIComponent(survey.ident);
+                    h[++idx] = addCacheBuster("");
+                    h[++idx] = '"><i class="fas fa-eye fa-fw me-2" aria-hidden="true"></i>';
+                    h[++idx] = htmlEncode(localise.set["sm_open_webform"]);
+                    h[++idx] = '</a></li>';
+
+                    h[++idx] = '<li><a class="dropdown-item survey_codebook" target="_blank" rel="noopener" href="/app/fieldManager/codebook.html?id=';     // Codebook
+                    h[++idx] = encodeURIComponent(survey.id);
+                    h[++idx] = '"><i class="fas fa-book fa-fw me-2" aria-hidden="true"></i>';
+                    h[++idx] = htmlEncode(localise.set["ft_codebook"]);
+                    h[++idx] = '</a></li>';
+
+                    h[++idx] = '<li><button class="dropdown-item survey_link" type="button" value="';     // Public link
+                    h[++idx] = i;
+                    h[++idx] = '"><i class="fa fa-share-alt fa-fw me-2';
+                    h[++idx] = hasPublicLink ? ' text-primary' : '';
+                    h[++idx] = '" aria-hidden="true"></i>';
+                    h[++idx] = htmlEncode(localise.set["n_share"]);
+                    if(hasPublicLink) {
+                        h[++idx] = ' <i class="fas fa-check text-primary ms-1" aria-hidden="true"></i>';
+                    }
+                    h[++idx] = '</button></li>';
+
+                    h[++idx] = '<li><button class="dropdown-item pdf_td" type="button" value="';     // Download
+                    h[++idx] = survey.id;
+                    h[++idx] = '"><i class="fas fa-download fa-fw me-2" aria-hidden="true"></i>';
+                    h[++idx] = htmlEncode(localise.set["c_download"]);
+                    h[++idx] = '</button></li>';
+
+                    h[++idx] = '</ul>';
+                    h[++idx] = '</div>';
                     h[++idx] = '</td>';
 
                     h[++idx] = '</tr>';
@@ -848,7 +877,7 @@ import {
                 gSelectedTemplateIdent = gSurveys[surveyIndex].ident;
                 populateLanguageSelect(gSelectedTemplateId, $('#download_language'));
 
-                gSelectedTemplateName = $(this).parent().siblings(".displayName").text();
+                gSelectedTemplateName = $(this).closest("tr").children("td.displayName").text();
                 $('.modal-title', '#download_template').text(localise.set["c_download"] + " " + gSelectedTemplateName);
                 $('#dtversion').html(surveyVersion);
                 if(loadedFromXLS) {

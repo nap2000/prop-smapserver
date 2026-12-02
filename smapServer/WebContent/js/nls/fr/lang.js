@@ -2073,5 +2073,7 @@ define({
     "cbk_no_match": "Aucune question ne correspond à la recherche",
     "cbk_no_survey": "L'enquête est introuvable ou vous n'y avez pas accès",
     "cbk_unsaved": "Le livre de codes affiche l'enquête enregistrée. Enregistrez d'abord vos modifications.",
-    "cbk_hidden": "Non affiché à l'utilisateur"
+    "cbk_hidden": "Non affiché à l'utilisateur",
+    "sm_open_webform": "Ouvrir le formulaire web",
+    "sm_link_active": "Le lien public est actif"
 });

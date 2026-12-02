@@ -2168,5 +2168,7 @@ define({
     "cbk_no_match": "No questions match the search",
     "cbk_no_survey": "The survey was not found or you do not have access to it",
     "cbk_unsaved": "The codebook shows the saved survey. Save your changes first.",
-    "cbk_hidden": "Not shown to the user"
+    "cbk_hidden": "Not shown to the user",
+    "sm_open_webform": "Open web form",
+    "sm_link_active": "Public link is active"
 });
