@@ -475,11 +475,11 @@ $(function() {
 
 		h[++idx] = '<thead>';
 		h[++idx] = '<tr>';
-		h[++idx] = '<th>' + localise.set["c_name"], + '</th>';
+		h[++idx] = '<th>' + localise.set["c_name"] + '</th>';
 		h[++idx] = '<th>' + localise.set["c_type"] + '</th>';
 		h[++idx] = '<th>' + localise.set["c_desc"] + '</th>';
 		h[++idx] = '<th>' + localise.set["c_details"] + '</th>';
-		h[++idx] = '<th></th>';
+		h[++idx] = '<th><span class="visually-hidden">' + localise.set["c_action"] + '</span></th>';
 		h[++idx] = '</tr>';
 		h[++idx] = '</thead>';
 		h[++idx] = '<tbody class="table-striped">';
@@ -637,7 +637,7 @@ $(function() {
 		h[++idx] = '<th>' + localise.set["c_size"] + '</th>';
 		h[++idx] = '<th>' + localise.set["c_projects"] + '</th>';
 		h[++idx] = '<th>' + localise.set["c_devices"] + '</th>';
-		h[++idx] = '<th></th>';
+		h[++idx] = '<th><span class="visually-hidden">' + localise.set["c_action"] + '</span></th>';
 		h[++idx] = '</tr>';
 		h[++idx] = '</thead>';
 		h[++idx] = '<tbody class="table-striped">';

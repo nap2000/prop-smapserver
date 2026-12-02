@@ -459,7 +459,7 @@ function addApiKeyPopup() {
 	h[++idx] = '<th>' + localise.set["c_created"] + '</th>';
 	h[++idx] = '<th>' + localise.set["c_tok_expires"] + '</th>';
 	h[++idx] = '<th>' + localise.set["c_tok_used"] + '</th>';
-	h[++idx] = '<th></th>';
+	h[++idx] = '<th><span class="visually-hidden">' + localise.set["c_action"] + '</span></th>';
 	h[++idx] = '</tr></thead>';
 	h[++idx] = '<tbody id="tokenList"></tbody>';
 	h[++idx] = '</table>';

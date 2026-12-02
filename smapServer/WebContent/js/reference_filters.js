@@ -158,7 +158,7 @@ function refreshView() {
 	h[++idx] = '<th>' + localise.set["rf_source"] + '</th>';
 	h[++idx] = '<th>' + localise.set["rf_filter"] + '</th>';
 	h[++idx] = '<th>' + localise.set["ed_mrr"] + '</th>';
-	h[++idx] = '<th></th>';
+	h[++idx] = '<th><span class="visually-hidden">' + localise.set["c_action"] + '</span></th>';
 	h[++idx] = '</tr>';
 	h[++idx] = '</thead>';
 

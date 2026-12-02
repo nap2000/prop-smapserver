@@ -1616,7 +1616,7 @@ localise.initLocale(gUserLocale).then(function () {
             h[++idx] = htmlEncode(headItem.displayName);
             h[++idx] = '</span>';
             h[++idx] = '</th>';
-            hfoot[++foot_idx] = '<th scope="col"></th>';
+            hfoot[++foot_idx] = '<th scope="col"><span class="visually-hidden">' + htmlEncode(headItem.displayName) + '</span></th>';
 
             if (headItem.hide) {
                 hiddenColumns.push(i);
@@ -3404,7 +3404,7 @@ localise.initLocale(gUserLocale).then(function () {
         h[++idx] = '<th>' + htmlEncode(localise.set["cf_base"]) + '</th>';
         h[++idx] = '<th>' + htmlEncode(localise.set["cf_theirs"]) + '</th>';
         h[++idx] = '<th>' + htmlEncode(localise.set["cf_applied"]) + '</th>';
-        h[++idx] = '<th></th>';
+        h[++idx] = '<th><span class="visually-hidden">' + htmlEncode(localise.set["c_action"]) + '</span></th>';
         h[++idx] = '</tr></thead><tbody>';
 
         if(conflict.items) {

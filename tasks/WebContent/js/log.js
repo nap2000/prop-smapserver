@@ -180,8 +180,10 @@ localise.initLocale(gUserLocale).then(function () {
 				this.api().columns().every( function () {
 					var column = this;
 					if (column.index() === 2 || column.index() === 3 || column.index() === 4 || column.index() === 6) {
+						// Keep the footer's hidden label, the select is named after its column
 						var select = $('<select style="width:100%;"><option value=""></option></select>')
-							.appendTo($(column.footer()).empty())
+							.attr('aria-label', (localise.set["c_filter"] || 'Filter') + ': ' + $(column.header()).text())
+							.appendTo($(column.footer()))
 							.on('change', function () {
 								var val = $.fn.dataTable.util.escapeRegex(
 									$(this).val()

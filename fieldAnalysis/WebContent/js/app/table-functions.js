@@ -159,7 +159,7 @@ function generateTable(elementId, data, disp_desc, survey_ident, sId, hideRecord
 		gTab[++gIdx] = '<th>' + htmlEncode(data.interval) + '</th>';
 	} else {
 		if(typeof globals !== "undefined" && globals.gCanEdit) {
-			gTab[++gIdx] = '<th></th>';			// Add empty header for edit button
+			gTab[++gIdx] = '<th><span class="visually-hidden">' + htmlEncode(localise.set["c_action"]) + '</span></th>';			// Add empty header for edit button
 		}
 		if(!hideRecord) {
 			gTab[++gIdx] = '<th>Record</th>';
@@ -415,7 +415,7 @@ function generateUserTable(elementId, data, user_ident, uId, subject_type) {
 	// Add the column headings
 
 	if(typeof globals !== "undefined" && globals.gCanEdit && subject_type !== 'user_locations') {
-		gTab[++gIdx] = '<th></th>';			// Add empty header for edit button
+		gTab[++gIdx] = '<th><span class="visually-hidden">' + htmlEncode(localise.set["c_action"]) + '</span></th>';			// Add empty header for edit button
 	}
 	gTab[++gIdx] = '<th>Record</th>';
 

@@ -1676,7 +1676,7 @@ const moment = window.moment;
 		h[++idx] = '<thead>';
 		h[++idx] = '<tr>';
 
-		h[++idx] = '<th></th>';
+		h[++idx] = '<th><span class="visually-hidden">' + localise.set["c_select"] + '</span></th>';
 
 		h[++idx] = '<th scope="col" style="text-align: center;">';
 		h[++idx] = localise.set["c_id"];
@@ -1857,7 +1857,7 @@ const moment = window.moment;
 		h[++idx] = '<caption>' + localise.set["c_projects"] + '</caption>';
 		h[++idx] = '<thead>';
 		h[++idx] = '<tr>';
-		h[++idx] = '<th></th>';
+		h[++idx] = '<th><span class="visually-hidden">' + localise.set["c_select"] + '</span></th>';
 		h[++idx] = '<th scope="col">';
 		h[++idx] = localise.set["c_id"];	// Project Id
 		h[++idx] = '</th>';
