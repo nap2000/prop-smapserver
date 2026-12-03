@@ -32,6 +32,7 @@ import { getLoggedInUser, setupUserProfile, downloadFile, addHourglass, removeHo
 var gSurveyId;
 var gLanguage;
 var gCodebook;
+var gFrequencies;		// Loaded when the frequencies switch is first turned on, they do not depend on the language
 var gTz = getTimezone();
 
 $(document).ready(function() {
@@ -54,6 +55,14 @@ $(document).ready(function() {
 		gLanguage = $(this).val();
 		updateUrl();
 		load();
+	});
+
+	$('#cb_freq').on('change', function() {
+		if($(this).prop('checked')) {
+			loadFrequencies();
+		} else {
+			clearFrequencies();
+		}
 	});
 
 	$('#cb_search').on('input', function() {
@@ -161,7 +170,8 @@ function show(cb) {
 	var idx = 0;
 
 	if(cb.meta && cb.meta.length > 0) {
-		addSection($toc, $sections, 'cb_s' + idx++, localise.set["cbk_meta"] || 'Metadata', null, cb.meta);
+		addSection($toc, $sections, 'cb_s' + idx++, localise.set["cbk_meta"] || 'Metadata', null, cb.meta,
+			cb.forms && cb.forms.length > 0 ? cb.forms[0].name : '');
 	}
 	(cb.forms || []).forEach(function(f) {
 		var heading;
@@ -171,10 +181,13 @@ function show(cb) {
 		} else {
 			heading = (localise.set["cbk_form"] || 'Form') + ': ' + f.name;
 		}
-		addSection($toc, $sections, 'cb_s' + idx++, heading, f, f.variables);
+		addSection($toc, $sections, 'cb_s' + idx++, heading, f, f.variables, f.name);
 	});
 
 	$('#cb_content').removeClass('d-none');
+	if($('#cb_freq').prop('checked') && gFrequencies) {
+		applyFrequencies(gFrequencies);
+	}
 	filter($('#cb_search').val());
 }
 
@@ -184,11 +197,14 @@ function studyRow($tbody, key, value) {
 		.append($('<td dir="auto">').text(value === undefined || value === null ? '' : value)));
 }
 
-function addSection($toc, $sections, id, heading, form, variables) {
+function addSection($toc, $sections, id, heading, form, variables, formName) {
 
 	$toc.append($('<li>').append($('<a>').attr('href', '#' + id).attr('dir', 'auto').text(heading)));
 
-	var $section = $('<section class="cb-section">').attr('id', id);
+	var $section = $('<section class="cb-section">').attr('id', id).attr('data-form', formName || '');
+	if(form) {
+		$section.addClass('cb-form-section');		// Where the record or row count goes
+	}
 	$section.append($('<h2 dir="auto">').text(heading));
 
 	if(form && form.repeatName) {
@@ -228,7 +244,7 @@ function addSection($toc, $sections, id, heading, form, variables) {
 }
 
 function variableRow(v) {
-	var $tr = $('<tr class="cb-var">').data('search', searchText(v));
+	var $tr = $('<tr class="cb-var">').data('search', searchText(v)).attr('data-name', v.name);
 
 	$tr.append($('<td>').text(v.number));
 
@@ -252,7 +268,7 @@ function variableRow(v) {
 		} else {
 			var $ul = $('<ul class="cb-choices">');
 			v.choices.forEach(function(c) {
-				$ul.append($('<li>')
+				$ul.append($('<li>').attr('data-value', c.value)
 					.append($('<span class="cb-code">').text(c.value))
 					.append(document.createTextNode(' = '))
 					.append($('<span dir="auto">').text(c.label || '')));
@@ -346,4 +362,171 @@ function filter(text) {
 	});
 
 	$('#cb_no_match').toggleClass('d-none', text.length === 0 || anyShown);
+}
+
+/*
+ * ------------------------------------------------------------------------------------------
+ * Frequencies: counts of the answers over the records the user can see
+ * Shown next to the definition and removed again when the switch is turned off
+ */
+function loadFrequencies() {
+	$('#cb_freq_msg').addClass('d-none');
+	if(gFrequencies) {
+		applyFrequencies(gFrequencies);
+		return;
+	}
+	addHourglass();
+	$.ajax({
+		url: "/surveyKPI/codebook/" + gSurveyId + "/frequencies?tz=" + encodeURIComponent(gTz),
+		dataType: 'json',
+		cache: false,
+		success: function(data) {
+			removeHourglass();
+			gFrequencies = data;
+			if($('#cb_freq').prop('checked')) {
+				applyFrequencies(data);
+			}
+		},
+		error: function(xhr) {
+			removeHourglass();
+			$('#cb_freq').prop('checked', false);
+			var msg = (xhr.status === 403) ? localise.set["cbk_freq_denied"] : localise.set["c_error"];
+			$('#cb_freq_msg').text(msg || 'Error').removeClass('d-none');
+		}
+	});
+}
+
+function clearFrequencies() {
+	$('.cb-freq').remove();
+	$('#cb_freq_note').addClass('d-none').empty();
+	$('#cb_freq_msg').addClass('d-none');
+}
+
+function applyFrequencies(fr) {
+	clearFrequencies();
+
+	// The study table and the note on what was counted
+	var $study = $('#cb_study');
+	freqStudyRow($study, "cbk_freq_records", count(fr.records));
+	if(fr.latest) {
+		freqStudyRow($study, "cbk_freq_latest", fr.latest);
+	}
+	var note = localise.set["cbk_freq_scope"] || '';
+	if(fr.smallHidden) {
+		note += ' ' + (localise.set["cbk_freq_small"] || '');
+	}
+	$('#cb_freq_note').text(note).removeClass('d-none');
+
+	(fr.forms || []).forEach(function(ff) {
+		// Sections are found by comparing attributes, names are never put into a selector
+		var $sections = $('.cb-section').filter(function() {
+			return $(this).attr('data-form') === ff.name;
+		});
+
+		$sections.filter('.cb-form-section').each(function() {
+			var key = ($(this).find('.cb-repeat-info').length > 0) ? "cbk_freq_rows" : "cbk_freq_records";
+			$(this).children('h2').first().after($('<div class="cb-freq cb-freq-form">')
+				.text((localise.set[key] || key) + ': ' + count(ff.rows)));
+		});
+
+		(ff.variables || []).forEach(function(fv) {
+			var $tr = $sections.find('tr.cb-var').filter(function() {
+				return $(this).attr('data-name') === fv.name;
+			}).first();
+			if($tr.length > 0) {
+				freqVariable($tr, fv);
+			}
+		});
+	});
+}
+
+function freqStudyRow($tbody, key, value) {
+	$tbody.append($('<tr class="cb-freq">')
+		.append($('<th>').text(localise.set[key] || key))
+		.append($('<td>').text(value)));
+}
+
+/*
+ * The figures for one question: next to each choice, and a line under the values
+ */
+function freqVariable($tr, fv) {
+	var $values = $tr.children('td').eq(3);
+	var $stats = $('<span class="cb-freq cb-freq-stats">');
+
+	if(fv.restricted) {
+		$values.append($stats.text(localise.set["cbk_freq_restricted"] || ''));
+		return;
+	}
+
+	if(fv.choices) {
+		var $items = $values.find('ul.cb-choices li');
+		fv.choices.forEach(function(ch) {
+			var $li = $items.filter(function() {
+				return $(this).attr('data-value') === ch.value;
+			}).first();
+			if($li.length > 0) {
+				$li.append($('<span class="cb-freq cb-freq-n">').text(' ' + countPercent(ch.count, ch.percent)));
+			}
+		});
+		if(fv.other !== undefined && fv.other !== null && fv.other !== 0) {
+			$stats.append($('<span class="d-block">').text((localise.set["cbk_freq_other"] || 'Other') + ': ' + count(fv.other)));
+		}
+	}
+
+	var parts = [
+		(localise.set["cbk_freq_answered"] || 'Answered') + ' ' + count(fv.answered),
+		(localise.set["cbk_freq_missing"] || 'Missing') + ' ' + count(fv.missing)
+	];
+	$stats.append($('<span class="d-block">').text(parts.join(' · ')));
+
+	var stats = [];
+	addStat(stats, "cbk_freq_min", fv.min);
+	addStat(stats, "cbk_freq_max", fv.max);
+	addStat(stats, "cbk_freq_mean", fv.mean);
+	addStat(stats, "cbk_freq_median", fv.median);
+	addStat(stats, "cbk_freq_sd", fv.sd);
+	addStat(stats, "cbk_freq_first", fv.first);
+	addStat(stats, "cbk_freq_last", fv.last);
+	if(stats.length > 0) {
+		$stats.append($('<span class="d-block">').text(stats.join(' · ')));
+	}
+	$values.append($stats);
+}
+
+function addStat(stats, key, value) {
+	if(value !== undefined && value !== null) {
+		stats.push((localise.set[key] || key) + ' ' + (typeof value === 'number' ? number(value) : value));
+	}
+}
+
+/*
+ * A count, with hidden small counts shown as fewer than the limit
+ */
+function count(n) {
+	if(n === undefined || n === null) {
+		return '';
+	}
+	if(n === -1) {
+		return '<' + ((gFrequencies && gFrequencies.small) || 5);
+	}
+	if(n === -2) {
+		return localise.set["cbk_freq_hidden"] || '-';		// Would give a small count away
+	}
+	return number(n);
+}
+
+function countPercent(n, percent) {
+	var text = count(n);
+	if(percent !== undefined && percent !== null) {
+		text += ' (' + number(percent) + '%)';
+	}
+	return text;
+}
+
+function number(n) {
+	try {
+		return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+	} catch (e) {
+		return String(n);
+	}
 }
