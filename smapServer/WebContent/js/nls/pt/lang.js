@@ -2096,5 +2096,7 @@ define({
     "cbk_freq_scope": "As frequências contam os registos que pode ver. Os registos eliminados são excluídos.",
     "cbk_freq_small": "As contagens de 1 a 4 são mostradas como <5, e as contagens a partir das quais poderiam ser calculadas ficam ocultas.",
     "cbk_freq_denied": "As frequências requerem permissão para ver dados",
-    "cbk_freq_hidden": "oculto"
+    "cbk_freq_hidden": "oculto",
+    "cbk_freq_counted": "Contado em",
+    "cbk_freq_no_median": "A mediana não é mostrada para mais de 1 000 000 de registos."
 });

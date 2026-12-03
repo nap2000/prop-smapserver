@@ -2097,5 +2097,7 @@ define({
     "cbk_freq_scope": "Les fréquences comptent les enregistrements que vous pouvez voir. Les enregistrements supprimés sont exclus.",
     "cbk_freq_small": "Les effectifs de 1 à 4 sont affichés comme <5, et les effectifs qui permettraient de les retrouver sont masqués.",
     "cbk_freq_denied": "Les fréquences nécessitent l'autorisation de voir les données",
-    "cbk_freq_hidden": "masqué"
+    "cbk_freq_hidden": "masqué",
+    "cbk_freq_counted": "Compté le",
+    "cbk_freq_no_median": "La médiane n'est pas affichée au-delà de 1 000 000 d'enregistrements."
 });

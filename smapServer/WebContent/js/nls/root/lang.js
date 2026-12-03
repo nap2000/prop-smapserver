@@ -2192,5 +2192,7 @@ define({
     "cbk_freq_scope": "Frequencies count the records you can see. Deleted records are left out.",
     "cbk_freq_small": "Counts from 1 to 4 are shown as <5, and counts they could be worked out from are hidden.",
     "cbk_freq_denied": "Frequencies need permission to view data",
-    "cbk_freq_hidden": "hidden"
+    "cbk_freq_hidden": "hidden",
+    "cbk_freq_counted": "Counted",
+    "cbk_freq_no_median": "The median is not shown for more than 1,000,000 records."
 });

@@ -397,7 +397,14 @@ function loadFrequencies() {
 		error: function(xhr) {
 			removeHourglass();
 			$('#cb_freq').prop('checked', false);
-			var msg = (xhr.status === 403) ? localise.set["cbk_freq_denied"] : localise.set["c_error"];
+			var msg;
+			if(xhr.status === 403) {
+				msg = localise.set["cbk_freq_denied"];
+			} else if(xhr.status === 503 && xhr.responseText) {
+				msg = xhr.responseText;		// Busy or too slow, shown as text
+			} else {
+				msg = localise.set["c_error"];
+			}
 			$('#cb_freq_msg').text(msg || 'Error').removeClass('d-none');
 		}
 	});
@@ -418,9 +425,15 @@ function applyFrequencies(fr) {
 	if(fr.latest) {
 		freqStudyRow($study, "cbk_freq_latest", fr.latest);
 	}
+	if(fr.counted) {
+		freqStudyRow($study, "cbk_freq_counted", fr.counted);
+	}
 	var note = localise.set["cbk_freq_scope"] || '';
 	if(fr.smallHidden) {
 		note += ' ' + (localise.set["cbk_freq_small"] || '');
+	}
+	if(fr.medianLeftOut) {
+		note += ' ' + (localise.set["cbk_freq_no_median"] || '');
 	}
 	$('#cb_freq_note').text(note).removeClass('d-none');
 
