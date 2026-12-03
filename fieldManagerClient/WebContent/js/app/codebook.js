@@ -74,12 +74,19 @@ $(document).ready(function() {
 		if($('#cb_orientation').val() === 'landscape') {
 			url += "&landscape=true";
 		}
+		if($('#cb_freq').prop('checked')) {
+			url += "&frequencies=true";
+		}
 		downloadFile(url);
 	});
 
 	$('.cb_export').on('click', function() {
 		var standard = $(this).data('standard');
-		downloadFile("/surveyKPI/codebook/" + gSurveyId + "/export?standard=" + encodeURIComponent(standard) + "&" + query());
+		var url = "/surveyKPI/codebook/" + gSurveyId + "/export?standard=" + encodeURIComponent(standard) + "&" + query();
+		if(standard === 'ddi' && $('#cb_freq').prop('checked')) {
+			url += "&frequencies=true";		// The Data Package has no place for them
+		}
+		downloadFile(url);
 	});
 
 	load();
