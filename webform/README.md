@@ -1,6 +1,7 @@
 # Smap Webform
 
-A fork of [Enketo Core](https://github.com/enketo/enketo-core) integrated with the [Smap](https://www.smap.com.au) survey platform. Renders ODK XForms (XML) into interactive HTML forms in the browser, with Smap-specific extensions for offline draft storage, media attachment batching, barcode scanning, and submission to OpenRosa-compatible servers.
+A fork of [Enketo Core](https://github.com/enketo/enketo-core) integrated with the [Smap](https://www.smap.com.au) survey platform.  Enketo Core is archived upstream and this fork has not followed it since 2021.  It is part of the prop-smapserver
+repository and is built by `depAll.sh`, which runs `dep.sh` here before smapServer. Renders ODK XForms (XML) into interactive HTML forms in the browser, with Smap-specific extensions for offline draft storage, media attachment batching, barcode scanning, and submission to OpenRosa-compatible servers.
 
 ## Purpose
 

@@ -3,7 +3,7 @@
 # Builds webform and copies bundle and assets to smapServer
 
 echo "building webforms"
-smapServer=$HOME/git/prop-smapserver/smapServer
+smapServer=$(cd "$(dirname "$0")/../smapServer" && pwd)
 target=$smapServer/WebContent/build/js/webform-bundle.min.js
 
 npm run compile

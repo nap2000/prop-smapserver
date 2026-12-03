@@ -3,7 +3,7 @@
 # This script builds a bundled javascript file and then copies it and other webform files to smapServer
 
 echo "deploying webforms"
-smapServer=$HOME/git/prop-smapserver/smapServer
+smapServer=$(cd "$(dirname "$0")/../smapServer" && pwd)
 target=$smapServer/WebContent/build/js/webform-bundle.min.js
 
 if [ "$1" != develop ]
