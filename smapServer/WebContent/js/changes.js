@@ -133,11 +133,14 @@ function setChangesHtml($element, survey) {
 							url = '/surveyKPI/file/' + filename + '/pdfTemplate/' + changes[i].change.origSId;
 							filename = changes[i].msg;
 						}
-					} else {
-						url = '/surveyKPI/survey/' + changes[i].change.origSId + '/download?type=xlsx';		// Legacy - for new template uploads the server will supply the URL
 					}
+					// Older uploads have no stored file, so the name is shown without a link
 				}
-                filehtml = '<a href="' + htmlEncode(url) + '">' + htmlEncode(filename) + '</a>';
+				if(url) {
+					filehtml = '<a href="' + htmlEncode(url) + '">' + htmlEncode(filename) + '</a>';
+				} else {
+					filehtml = htmlEncode(filename);
+				}
 			}
 			h[++idx] = '<tr class="change_';
 					h[++idx] = status;
