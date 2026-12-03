@@ -30,7 +30,8 @@
 		window.location.replace(page);
 	}
 	var xhr = new XMLHttpRequest();
-	xhr.open("GET", "/surveyKPI/user", true);
+	// Not from the browser cache: the server lets responses be cached for an hour, and the start module may have changed
+	xhr.open("GET", "/surveyKPI/user?_=" + Date.now(), true);
 	xhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
 	xhr.onload = function () {
 		var page = "/";
