@@ -104,6 +104,22 @@ localise.initLocale(gUserLocale).then(function () {
 			window.bsModalShow('#hourly_sr_popup');
 		});
 
+		/*
+		 * The audit of erased data
+		 */
+		$('#m_erased').click(function(e){
+			e.preventDefault();
+			window.bsModalShow('#erased_popup');
+			showErasures();
+		});
+		$('#erased_back').click(function(){
+			if(gErasedLevel === 'history') {
+				showCases(gErasure);
+			} else {
+				showErasures();
+			}
+		});
+
 		$('#hourly_sr_save').click(function() {
 			var usageMsec = $('#usageDate').data("DateTimePicker").date(),
 				d = new Date(usageMsec),
@@ -252,6 +268,134 @@ localise.initLocale(gUserLocale).then(function () {
 			}
 		});
 
+	}
+
+	/*
+	 * Erased data: the erasures, the cases kept for one, the history kept for a case
+	 * Everything is written as text, none of it is HTML.  Times are in the user's time zone, set by the server
+	 */
+	var gErasure;
+	var gErasedLevel;
+
+	function erasedGet(url, done) {
+		addHourglass();
+		$.ajax({
+			url: url + (url.indexOf('?') >= 0 ? '&' : '?') + 'tz=' + encodeURIComponent(globals.gTimezone),
+			dataType: 'json',
+			cache: false,
+			success: function(data) {
+				removeHourglass();
+				done(data || []);
+			},
+			error: function(xhr) {
+				removeHourglass();
+				if(xhr.readyState == 0 || xhr.status == 0) {
+					return;
+				}
+				$('#erased_content').empty().append($('<div class="alert alert-danger">').text(localise.set["c_error"] + ': ' + xhr.status));
+			}
+		});
+	}
+
+	function erasedTable(headings, rows) {
+		var $table = $('<table class="table table-sm table-striped">'),
+			$tr = $('<tr>');
+		headings.forEach(function(h) {
+			$tr.append($('<th scope="col">').text(h));
+		});
+		$table.append($('<thead>').append($tr));
+		var $body = $('<tbody>');
+		rows.forEach(function(r) {
+			$body.append(r);
+		});
+		$table.append($body);
+		return $table;
+	}
+
+	function td(v) {
+		return $('<td>').text(v === undefined || v === null ? '' : v);
+	}
+
+	function howName(how) {
+		return localise.set["er_how_" + how] || how;
+	}
+
+	function showErasures() {
+		gErasedLevel = 'erasures';
+		$('#erased_back').addClass('d-none');
+		$('#erased_where').text('');
+		erasedGet('/surveyKPI/erased', function(list) {
+			if(list.length === 0) {
+				$('#erased_content').empty().append($('<p>').text(localise.set["er_none"]));
+				return;
+			}
+			var rows = list.map(function(e) {
+				var $tr = $('<tr>');
+				$tr.append(td(e.erasedAt), td(e.surveyName), td(howName(e.how)), td(e.erasedBy),
+					td((e.tables || []).join(', ')), td(e.records), td(e.cases), td(e.events));
+				var $btn = $('<button type="button" class="btn btn-sm btn-outline-primary">').text(localise.set["er_cases"]);
+				if(!e.cases) {
+					$btn.prop('disabled', true);
+				}
+				$btn.on('click', function() {
+					showCases(e);
+				});
+				$tr.append($('<td>').append($btn));
+				return $tr;
+			});
+			$('#erased_content').empty().append(erasedTable([localise.set["er_when"], localise.set["c_survey"],
+				localise.set["er_how"], localise.set["er_by"], localise.set["c_tables"], localise.set["c_records"],
+				localise.set["er_cases"], localise.set["c_events"], ''], rows));
+		});
+	}
+
+	function showCases(erasure) {
+		gErasure = erasure;
+		gErasedLevel = 'cases';
+		$('#erased_back').removeClass('d-none');
+		$('#erased_where').text(erasure.surveyName + ' - ' + erasure.erasedAt);
+		erasedGet('/surveyKPI/erased/' + encodeURIComponent(erasure.id), function(cases) {
+			var rows = cases.map(function(c) {
+				var counts = [];
+				Object.keys(c.eventCounts || {}).sort().forEach(function(k) {
+					counts.push(k + ': ' + c.eventCounts[k]);
+				});
+				var $tr = $('<tr>');
+				$tr.append(td(c.thread), td(c.created), td(c.closed),
+					td(c.closingStatus), td((c.owners || []).join(', ')), td(counts.join(', ')));
+				var $btn = $('<button type="button" class="btn btn-sm btn-outline-primary">').text(localise.set["c_history"]);
+				$btn.on('click', function() {
+					showHistory(erasure, c);
+				});
+				$tr.append($('<td>').append($btn));
+				return $tr;
+			});
+			$('#erased_content').empty().append(erasedTable([localise.set["er_case"], localise.set["c_created"],
+				localise.set["c_closed"], localise.set["c_status"], localise.set["er_owners"], localise.set["c_events"], ''], rows));
+		});
+	}
+
+	function showHistory(erasure, c) {
+		gErasedLevel = 'history';
+		$('#erased_back').removeClass('d-none');
+		$('#erased_where').text(erasure.surveyName + ' - ' + c.thread);
+		erasedGet('/surveyKPI/erased/' + encodeURIComponent(erasure.id) + '/history?thread=' + encodeURIComponent(c.thread), function(events) {
+			var rows = events.map(function(e) {
+				var questions = [];
+				(e.changes || []).forEach(function(ch) {
+					var q = ch.displayName || ch.col || ch.name;
+					if(q && questions.indexOf(q) < 0) {
+						questions.push(q);
+					}
+				});
+				var $tr = $('<tr>');
+				$tr.append(td(e.eventTime), td(e.event), td(e.status), td(e.userName || e.agent),
+					td(questions.join(', ')), td(e.description));
+				return $tr;
+			});
+			$('#erased_content').empty().append(erasedTable([localise.set["er_when"], localise.set["c_event"],
+				localise.set["c_status"], localise.set["c_user"], localise.set["c_questions"], localise.set["c_desc"]], rows));
+		});
 	}
 
 	function getLogUrl() {

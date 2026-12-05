@@ -939,6 +939,7 @@ const moment = window.moment;
 		$('#s_api_max_records').val(data.api_max_records);
 		$('#s_p_strength').val(data.password_strength);
 		$('#s_sec_mgr_del').prop('checked', data.sec_mgr_del);
+		$('#s_keep_audit_years').val(data.keep_audit_years || 7);
 		$('#s_self_registration').prop('checked', data.self_registration);
 		$('#s_mcp_enabled').prop('checked', data.mcp_enabled);
 		$('#s_mcp_client_registration').val(data.mcp_client_registration || 'cimd+dcr');
@@ -991,6 +992,7 @@ const moment = window.moment;
 				api_max_records: $('#s_api_max_records').val(),
 				password_strength: $('#s_p_strength').val(),
 				sec_mgr_del: $('#s_sec_mgr_del').prop('checked'),
+				keep_audit_years: parseInt($('#s_keep_audit_years').val(), 10) || 7,
 				self_registration: $('#s_self_registration').prop('checked'),
 				mcp_enabled: $('#s_mcp_enabled').prop('checked'),
 				mcp_client_registration: $('#s_mcp_client_registration').val(),
