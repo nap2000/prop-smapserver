@@ -50,6 +50,7 @@ localise.initLocale(gUserLocale).then(function() {
         var gCurrentCmsIndex;
         var gOpenAlertId = 0;       // An alert to open once the alerts are shown, from a link
         var gPanel;
+        var gSavedRetention = { months: 0, action: "delete" };     // Retention as saved, a change to it is checked first
 
         window.gTasks = {
             cache: {
@@ -326,6 +327,10 @@ localise.initLocale(gUserLocale).then(function() {
             $('#cms_sq').val(settings.statusQuestion);      // The list of questions should have been set by now but it is not guaranteed
             $('#cms_cq').val(settings.criticalityQuestion);
             $('#cms_multi').prop('checked', settings.multipleAssignees === true);
+            gSavedRetention = { months: settings.retentionMonths || 0, action: settings.retentionAction === 'anonymise' ? 'anonymise' : 'delete' };
+            $('#cms_rm').val(gSavedRetention.months > 0 ? gSavedRetention.months : '');
+            $('#cms_ra').val(gSavedRetention.action);
+            showRetention();
 
             /*
              * Update alerts table
@@ -484,8 +489,88 @@ localise.initLocale(gUserLocale).then(function() {
         /*
          * Save a new or updated case management setting
          */
+        /*
+         * The retention of the bundle, or of a setting being considered, with the cases due
+         * Numbers and dates only, written as text
+         */
+        function getRetention(months, action, callback) {
+            var url = '/surveyKPI/retention/' + encodeURIComponent(globals.gCurrentSurvey)
+                + '?tz=' + encodeURIComponent(globals.gTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone);
+            if(typeof months !== 'undefined') {
+                url += '&months=' + encodeURIComponent(months) + '&action=' + encodeURIComponent(action);
+            }
+            $.ajax({
+                url: url,
+                dataType: 'json',
+                cache: false,
+                success: function(status) {
+                    callback(status);
+                },
+                error: function(xhr) {
+                    callback(null);
+                }
+            });
+        }
+
+        function showRetention() {
+            $('#cms_rt_status').empty();
+            getRetention(undefined, undefined, function(s) {
+                if(!s) {
+                    return;
+                }
+                var $s = $('#cms_rt_status');
+                if(s.months > 0) {
+                    $s.append($('<div>').text(localise.set["cm_rt_due"].replace('%s1', s.dueNow).replace('%s2', s.dueSoon)));
+                }
+                if(s.bundleHeld) {
+                    $s.append($('<div class="text-danger">').text(localise.set["cm_rt_held"]));
+                }
+                if(s.lastDisposedAt) {
+                    $s.append($('<div>').text(localise.set["cm_rt_last"].replace('%s1', s.lastDisposedAt).replace('%s2', s.lastCases)));
+                }
+            });
+        }
+
+        /*
+         * A new or shorter retention, or a change of what happens, is saved only after the user has seen what it does
+         */
         function saveSettings() {
+            var months = parseInt($('#cms_rm').val(), 10) || 0,
+                action = $('#cms_ra').val();
+            if(months < 0 || months > 1200) {
+                $('.save_alert').show().removeClass('d-none alert-success').addClass('alert-danger').text(localise.set["cm_rt_range"]);
+                return;
+            }
+            var changed = months > 0 && (gSavedRetention.months === 0 || months < gSavedRetention.months
+                || action !== gSavedRetention.action);
+            if(!changed) {
+                doSaveSettings(months, action);
+                return;
+            }
+            getRetention(months, action, function(s) {
+                var warn = [];
+                if(s && s.dueNow > 0) {
+                    warn.push(localise.set["cm_rt_warn"].replace('%s1', s.dueNow));
+                }
+                if(s && action === 'anonymise' && s.piiQuestions === 0) {
+                    warn.push(localise.set["cm_rt_nopii"]);
+                }
+                if(warn.length === 0) {
+                    doSaveSettings(months, action);
+                    return;
+                }
+                bootbox.confirm(htmlEncode(warn.join(' ')), function(decision) {
+                    if(decision) {
+                        doSaveSettings(months, action);
+                    }
+                });
+            });
+        }
+
+        function doSaveSettings(months, action) {
             var settings = {};
+            settings.retentionMonths = months;
+            settings.retentionAction = action;
 
             settings.name = $('#cms_bn').val();
             settings.description = $('#cms_bd').val();
@@ -506,7 +591,7 @@ localise.initLocale(gUserLocale).then(function() {
                 success: function(data, status) {
                     removeHourglass();
                     if(handleLogout(data)) {
-                        $('.save_alert').show().removeClass('d-none alert-danger').addClass('alert-success').html(localise.set["msg_upd"]);
+                        $('.save_alert').show().removeClass('d-none alert-danger').addClass('alert-success').text(localise.set["msg_upd"]);
                         getCms(updateCmsData);
                     }
                 },

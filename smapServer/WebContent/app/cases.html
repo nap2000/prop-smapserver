@@ -186,6 +186,25 @@
 								<div id="cms_multi_h" class="form-text lang" data-lang="cm_multi_h"></div>
 							</div>
 						</div>
+
+						<div class="form-group row mb-3">
+							<label for="cms_rm" data-lang="cm_rm" class="lang col-sm-4 col-form-label"></label>
+							<div class="col-sm-8">
+								<input type="number" id="cms_rm" class="form-control" min="0" max="1200" step="1" aria-describedby="cms_rm_h">
+								<div id="cms_rm_h" class="form-text lang" data-lang="cm_rm_h"></div>
+							</div>
+						</div>
+						<div class="form-group row mb-3">
+							<label for="cms_ra" data-lang="cm_ra" class="lang col-sm-4 col-form-label"></label>
+							<div class="col-sm-8">
+								<select id="cms_ra" class="form-select" aria-describedby="cms_ra_h">
+									<option value="delete" class="lang" data-lang="cm_ra_del"></option>
+									<option value="anonymise" class="lang" data-lang="cm_ra_anon"></option>
+								</select>
+								<div id="cms_ra_h" class="form-text lang" data-lang="cm_ra_h"></div>
+								<div id="cms_rt_status" class="form-text"></div>
+							</div>
+						</div>
 						<div class="save_alert alert alert-success d-none" role="alert"></div>
 						<button type="button" id="saveSettings" class="btn btn-success lang" data-lang="c_save"></button>
 					</form>
