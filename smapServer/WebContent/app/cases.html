@@ -91,6 +91,7 @@
 				<li id="keysTab" class="nav-item restrict_role admin_role" role="presentation"><a href="#" class="nav-link lang" data-lang="c_keys"></a></li>
 				<li id="alertsTab" class="nav-item restrict_role admin_role" role="presentation"><a href="#" class="nav-link lang" data-lang="c_alerts"></a></li>
 				<li id="dhis2Tab" class="nav-item restrict_role admin_role" role="presentation"><a href="#" class="nav-link lang" data-lang="c_dhis2"></a></li>
+				<li id="holdTab" class="nav-item restrict_role security_role d-none" role="presentation"><a href="#" class="nav-link lang" data-lang="lh_title"></a></li>
 			</ul>
 
 		</div>
@@ -201,6 +202,16 @@
 						<div class="col-md-12 col-xs-12">
 							<button class="btn btn-success lang" id="create_cm_alert" data-lang="cm_aa"></button>
 						</div>
+					</div>
+				</div>
+				<div id="holdPanel" class="cmtab mt-4 d-none">
+					<p class="text-muted lang" data-lang="lh_info"></p>
+					<div id="lh_msg" class="alert alert-danger d-none" role="alert"></div>
+					<div id="lh_table" class="table-responsive mb-3"></div>
+					<div id="lh_place_bundle" class="d-none">
+						<label for="lh_bundle_reason" class="form-label lang" data-lang="lh_reason_label"></label>
+						<textarea id="lh_bundle_reason" class="form-control mb-2" rows="3" maxlength="1000"></textarea>
+						<button type="button" id="lh_bundle_place" class="btn btn-danger lang" data-lang="lh_place_bundle"></button>
 					</div>
 				</div>
 				<div id="dhis2Panel" class="cmtab mt-4 d-none">

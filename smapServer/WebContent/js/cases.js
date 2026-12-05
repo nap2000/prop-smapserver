@@ -124,6 +124,19 @@ localise.initLocale(gUserLocale).then(function() {
                 e.preventDefault();
                 panelChange($(this), 'alerts');
             });
+            $('#holdTab a').click(function (e) {
+                e.preventDefault();
+                panelChange($(this), 'hold');
+                getHolds();
+            });
+            $('#lh_bundle_place').click(function () {
+                var reason = $('#lh_bundle_reason').val().trim();
+                if(!reason) {
+                    $('#lh_msg').text(localise.set["lh_reason_req"]).removeClass('d-none');
+                    return;
+                }
+                holdRequest('/surveyKPI/legalhold', { sId: globals.gCurrentSurvey, reason: reason });
+            });
             $('#dhis2Tab a').click(function (e) {
                 e.preventDefault();
                 panelChange($(this), 'dhis2');
@@ -166,6 +179,103 @@ localise.initLocale(gUserLocale).then(function() {
                 });
             });
         });
+
+        /*
+         * Legal holds on the bundle and its cases, security managers only
+         * Everything is written as text
+         */
+        function getHolds() {
+            $('#lh_msg').addClass('d-none').text('');
+            addHourglass();
+            $.ajax({
+                url: '/surveyKPI/legalhold?released=true&sId=' + encodeURIComponent(globals.gCurrentSurvey)
+                    + '&tz=' + encodeURIComponent(globals.gTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone),
+                dataType: 'json',
+                cache: false,
+                success: function (holds) {
+                    removeHourglass();
+                    showHolds(holds || []);
+                },
+                error: function (xhr) {
+                    removeHourglass();
+                    if(xhr.readyState == 0 || xhr.status == 0) {
+                        return;
+                    }
+                    $('#lh_msg').text(localise.set["c_error"] + ': ' + xhr.status).removeClass('d-none');
+                }
+            });
+        }
+
+        function showHolds(holds) {
+            var bundleHeld = false,
+                $table = $('<table class="table table-sm table-striped">'),
+                $head = $('<tr>'),
+                $body = $('<tbody>');
+
+            [localise.set["lh_on"], localise.set["lh_reason_label"], localise.set["lh_placed"],
+                localise.set["lh_released"], ''].forEach(function (t) {
+                $head.append($('<th scope="col">').text(t));
+            });
+            $table.append($('<thead>').append($head));
+
+            holds.forEach(function (h) {
+                var $tr = $('<tr>'),
+                    current = !h.releasedAt;
+                if(current && !h.thread) {
+                    bundleHeld = true;
+                }
+                $tr.append($('<td>').text(h.thread ? localise.set["lh_case"] + ' ' + h.thread : localise.set["lh_bundle"]));
+                $tr.append($('<td>').text(h.reason || ''));
+                $tr.append($('<td>').text((h.placedBy || '') + ' ' + (h.placedAt || '')));
+                $tr.append($('<td>').text(h.releasedAt ? (h.releasedBy || '') + ' ' + h.releasedAt
+                    + (h.releaseReason ? ': ' + h.releaseReason : '') : ''));
+                var $td = $('<td>');
+                if(current) {
+                    $td.append($('<button type="button" class="btn btn-sm btn-outline-success">')
+                        .text(localise.set["lh_release"])
+                        .on('click', function () {
+                            bootbox.prompt(localise.set["lh_release_reason"], function (reason) {
+                                if(reason !== null) {
+                                    holdRequest('/surveyKPI/legalhold/' + encodeURIComponent(h.id) + '/release', { reason: reason });
+                                }
+                            });
+                        }));
+                }
+                $tr.append($td);
+                $body.append($tr);
+            });
+            $table.append($body);
+
+            $('#lh_table').empty();
+            if(holds.length === 0) {
+                $('#lh_table').append($('<p>').text(localise.set["lh_not_held"]));
+            } else {
+                $('#lh_table').append($table);
+            }
+            $('#lh_bundle_reason').val('');
+            $('#lh_place_bundle').toggleClass('d-none', bundleHeld);
+        }
+
+        function holdRequest(url, data) {
+            addHourglass();
+            $.ajax({
+                type: 'POST',
+                url: url,
+                data: data,
+                cache: false,
+                success: function () {
+                    removeHourglass();
+                    getHolds();
+                },
+                error: function (xhr) {
+                    removeHourglass();
+                    if(xhr.readyState == 0 || xhr.status == 0) {
+                        return;
+                    }
+                    $('#lh_msg').text(xhr.responseText || (localise.set["c_error"] + ': ' + xhr.status)).removeClass('d-none');
+                }
+            });
+        }
 
         function currentSurveyDone() {
             getGroupStatusQuestions($('#cms_sq, #cms_cq'), globals.gCurrentSurvey, true);

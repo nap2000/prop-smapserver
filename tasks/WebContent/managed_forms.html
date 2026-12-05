@@ -159,6 +159,7 @@
                             <label class="lang col-sm-4 control-label" data-lang="c_survey" for="survey_name"></label>
                             <div class="col-sm-8">
                                 <select class="survey_select data_survey form-select" id="survey_name"></select>
+                                <span id="hold_badge" class="badge bg-danger mt-1 d-none"><i class="fas fa-lock" aria-hidden="true"></i> <span class="lang" data-lang="lh_bundle_held"></span></span>
                             </div>
                         </div>
                         <div class="form-group row">
@@ -360,6 +361,7 @@
                         <a class="targetSpecific singleSelectOnly assigned btn btn-success mx-1 my-1"  id="m_edit" href="#"><span class="lang" data-lang="c_edit"></span> <i class="fas fa-globe"></i></a>
                        <!-- <button class="targetSpecific singleSelectOnly linksOnly assigned not_assigned assigned_other lang btn btn-primary mx-1 my-1" data-lang="c_links" id="m_links"></button> disable -->
                         <button class="targetSpecific singleSelectOnly assigned not_assigned assigned_other lang btn btn-primary mx-1 my-1" data-lang="tl_timeline" id="m_view">Timeline</button>
+                        <button class="targetSpecific singleSelectOnly hold_only lang btn btn-outline-danger mx-1 my-1" type="button" data-lang="lh_title" id="m_hold"></button>
                         <button class="targetSpecific singleSelectOnly assigned_console_admin lang btn btn-warning mx-1 my-1" type="button" data-lang="t_assign" id="m_assign_to"></button>
                         <button class="targetSpecific chartOnly lang btn btn-success mx-1 my-1 d-none" type="button" data-lang="d_add_c" id="m_add_chart"></button>
                     </form>
@@ -603,6 +605,30 @@
 </div>
 
 <!-- Modal to assign a user -->
+<!-- Legal hold on a case, security managers only -->
+<div id="legalHoldDialog" class="modal fade" tabindex="-1" aria-labelledby="legalHoldLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 id="legalHoldLabel" class="modal-title lang" data-lang="lh_title"></h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="lang text-muted" data-lang="lh_info"></p>
+                <div id="lh_status" class="mb-3"></div>
+                <label for="lh_reason" class="form-label lang" data-lang="lh_reason_label"></label>
+                <textarea id="lh_reason" class="form-control" rows="3" maxlength="1000"></textarea>
+                <div id="lh_msg" class="alert alert-danger mt-2 d-none"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary lang" data-bs-dismiss="modal" data-lang="c_close">Close</button>
+                <button id="lh_release" type="button" class="btn btn-success lang d-none" data-lang="lh_release"></button>
+                <button id="lh_place" type="button" class="btn btn-danger lang d-none" data-lang="lh_place"></button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div id="userAssign" data-bs-backdrop="static" class="modal fade" aria-hidden="true">
     <div class="modal-dialog custom-modal-width">
         <div class="modal-content">

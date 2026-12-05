@@ -39,6 +39,7 @@ import {
 } from "common";
 
 	var	gSurveys,		// Only in this java script file
+		gHeldBundles = [],	// Bundles under legal hold
             gControlDelete,
             gControlRestore,
             gShowDeleted = false,
@@ -512,7 +513,20 @@ import {
                         if(handleLogout(data)) {
                             gSurveys = data;
                             //setLocalTime();		// Convert timestamps from UTC to local time
-                            completeSurveyList();
+                            // Bundles under legal hold are marked, the list is shown either way
+                            $.ajax({
+                                url: '/surveyKPI/legalhold/bundles',
+                                dataType: 'json',
+                                cache: false,
+                                success: function(held) {
+                                    gHeldBundles = held || [];
+                                    completeSurveyList();
+                                },
+                                error: function() {
+                                    gHeldBundles = [];
+                                    completeSurveyList();
+                                }
+                            });
                         }
                     },
                     error: function(xhr, textStatus, err) {
@@ -656,7 +670,12 @@ import {
                     }
                     h[++idx] = '><span style="word-wrap: break-word;">';
                     h[++idx] = htmlEncode(survey.displayName);
-                    h[++idx] = '</span></a></td>';
+                    h[++idx] = '</span></a>';
+                    if(gHeldBundles.indexOf(survey.groupSurveyIdent || survey.ident) >= 0) {
+                        h[++idx] = ' <span class="badge bg-danger" title="' + htmlEncode(localise.set["lh_held_short"]) + '">';
+                        h[++idx] = '<i class="fas fa-lock" aria-hidden="true"></i> ' + htmlEncode(localise.set["lh_held_short"]) + '</span>';
+                    }
+                    h[++idx] = '</td>';
 
 
                     h[++idx] = '<td>';  // type
