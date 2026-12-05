@@ -196,8 +196,10 @@ function getControls(hidden, oldestFirst) {
 function getItem(e, i) {
 	var h = [],
 		idx = -1,
-		details = gOpts.details ? gOpts.details(e, i) : undefined,
-		action = gOpts.action ? gOpts.action(e, i) : undefined,
+		// The content of a redacted event was removed, there is nothing to show or to resend.  A task
+		// is still there to edit, only the copy of its details in the event was removed.
+		details = (gOpts.details && !e.redacted) ? gOpts.details(e, i) : undefined,
+		action = (gOpts.action && !(e.redacted && e.event !== 'task')) ? gOpts.action(e, i) : undefined,
 		id = 'tl_d_' + i;
 
 	h[++idx] = '<li class="mb-3">';
@@ -227,6 +229,9 @@ function getItem(e, i) {
 		who.push(htmlEncode(e.surveyName));
 	}
 	h[++idx] = who.join(' &middot; ');
+	if(e.redacted) {
+		h[++idx] = ' <span class="fst-italic">' + htmlEncode(localise.set["tl_redacted"]) + '</span>';
+	}
 	if(details) {
 		h[++idx] = ' <a href="#' + id + '" class="text-nowrap ms-1" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="' + id + '">';
 		h[++idx] = detailsLabel(false);

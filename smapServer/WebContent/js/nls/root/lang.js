@@ -1043,6 +1043,7 @@ define({
     "tl_messages": "Messages",
     "tl_files": "Files",
     "tl_no_files": "No files",
+    "tl_redacted": "Details removed for data protection",
     "tl_none": "Nothing to show",
     "tl_more": "and %s1 more",
     "tl_newest": "Newest first",

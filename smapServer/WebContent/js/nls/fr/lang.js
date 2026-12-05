@@ -1019,6 +1019,7 @@ define({
     "tl_messages": "Messages",
     "tl_files": "Fichiers",
     "tl_no_files": "Aucun fichier",
+    "tl_redacted": "Détails supprimés pour la protection des données",
     "tl_none": "Rien à afficher",
     "tl_more": "et %s1 de plus",
     "tl_newest": "Plus récents d'abord",
