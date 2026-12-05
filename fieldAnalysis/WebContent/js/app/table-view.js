@@ -394,7 +394,7 @@ function importData() {
 					  for (i = 0; i < data.length; i++) {
 						  h[++idx] = '<ul>';
 						  h[++idx] = '<li>';
-						  h[++idx] = data[i];
+						  h[++idx] = htmlEncode(data[i]);	// Messages can include values from the imported file
 						  h[++idx] = '</li>';
 						  h[++idx] = '</ul>';
 					  }
