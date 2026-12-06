@@ -753,6 +753,14 @@ const moment = window.moment;
 
 
 
+	/*
+	 * An integer field, the default when it is empty so 0 can still be set
+	 */
+	function intOr(val, dflt) {
+		var v = parseInt(val, 10);
+		return isNaN(v) ? dflt : v;
+	}
+
 	function deleteCss(org) {
 		var url = "/surveyKPI/css/";
 		if(org) {
@@ -940,6 +948,10 @@ const moment = window.moment;
 		$('#s_p_strength').val(data.password_strength);
 		$('#s_sec_mgr_del').prop('checked', data.sec_mgr_del);
 		$('#s_keep_audit_years').val(data.keep_audit_years || 7);
+		$('#s_keep_log_days').val(data.keep_log_days || 365);
+		$('#s_keep_view_log_days').val(data.keep_view_log_days || 100);
+		$('#s_keep_log_archive_years').val(typeof data.keep_log_archive_years === 'number' ? data.keep_log_archive_years : 7);
+		$('#s_keep_trail_days').val(data.keep_trail_days || 100);
 		$('#s_self_registration').prop('checked', data.self_registration);
 		$('#s_mcp_enabled').prop('checked', data.mcp_enabled);
 		$('#s_mcp_client_registration').val(data.mcp_client_registration || 'cimd+dcr');
@@ -993,6 +1005,10 @@ const moment = window.moment;
 				password_strength: $('#s_p_strength').val(),
 				sec_mgr_del: $('#s_sec_mgr_del').prop('checked'),
 				keep_audit_years: parseInt($('#s_keep_audit_years').val(), 10) || 7,
+				keep_log_days: intOr($('#s_keep_log_days').val(), 365),
+				keep_view_log_days: intOr($('#s_keep_view_log_days').val(), 100),
+				keep_log_archive_years: intOr($('#s_keep_log_archive_years').val(), 7),
+				keep_trail_days: intOr($('#s_keep_trail_days').val(), 100),
 				self_registration: $('#s_self_registration').prop('checked'),
 				mcp_enabled: $('#s_mcp_enabled').prop('checked'),
 				mcp_client_registration: $('#s_mcp_client_registration').val(),
