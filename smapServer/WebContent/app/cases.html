@@ -90,6 +90,7 @@
 				<li id="settingsTab" class="nav-item restrict_role admin_role" role="presentation"><a href="#" class="active nav-link lang" data-lang="c_settings"></a></li>
 				<li id="keysTab" class="nav-item restrict_role admin_role" role="presentation"><a href="#" class="nav-link lang" data-lang="c_keys"></a></li>
 				<li id="alertsTab" class="nav-item restrict_role admin_role" role="presentation"><a href="#" class="nav-link lang" data-lang="c_alerts"></a></li>
+				<li id="peopleTab" class="nav-item restrict_role admin_role" role="presentation"><a href="#" class="nav-link lang" data-lang="pi_people"></a></li>
 				<li id="dhis2Tab" class="nav-item restrict_role admin_role" role="presentation"><a href="#" class="nav-link lang" data-lang="c_dhis2"></a></li>
 				<li id="holdTab" class="nav-item restrict_role security_role d-none" role="presentation"><a href="#" class="nav-link lang" data-lang="lh_title"></a></li>
 			</ul>
@@ -208,6 +209,16 @@
 						<div class="save_alert alert alert-success d-none" role="alert"></div>
 						<button type="button" id="saveSettings" class="btn btn-success lang" data-lang="c_save"></button>
 					</form>
+				</div>
+
+				<div id="peoplePanel" class="cmtab mt-4 d-none">
+					<p class="lang" data-lang="pi_roles_h"></p>
+					<div id="pr_nopii" class="alert alert-warning d-none lang" data-lang="pi_no_pii"></div>
+					<div id="pr_status" class="form-text mb-3"></div>
+					<div id="pr_roles"></div>
+					<div id="pr_msg" class="alert d-none" role="alert"></div>
+					<button type="button" id="pr_add" class="btn btn-outline-primary lang" data-lang="pi_add_role"></button>
+					<button type="button" id="pr_save" class="btn btn-success lang" data-lang="c_save"></button>
 				</div>
 
 				<div id="alertsPanel" class="cmtab mt-4 d-none">

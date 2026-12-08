@@ -21,6 +21,7 @@ along with SMAP.  If not, see <http://www.gnu.org/licenses/>.
 import globals from './app/globals.js';
 import localise from './app/localise.js';
 import './libs/bootbox-bootstrap-bridge.js';
+import { initPersonRoles, showPersonRoles } from './app/personroles.js';
 import {
     addHourglass,
     getCms,
@@ -138,6 +139,12 @@ localise.initLocale(gUserLocale).then(function() {
                 }
                 holdRequest('/surveyKPI/legalhold', { sId: globals.gCurrentSurvey, reason: reason });
             });
+            $('#peopleTab a').click(function (e) {
+                e.preventDefault();
+                panelChange($(this), 'people');
+                showPersonRoles();
+            });
+            initPersonRoles();
             $('#dhis2Tab a').click(function (e) {
                 e.preventDefault();
                 panelChange($(this), 'dhis2');
@@ -285,7 +292,12 @@ localise.initLocale(gUserLocale).then(function() {
         }
 
         function groupSurveysDone() {
-            getCms(updateCmsData);
+            getCms(function() {
+                updateCmsData();
+                if(gPanel === 'people') {
+                    showPersonRoles();
+                }
+            });
         }
 
         /*

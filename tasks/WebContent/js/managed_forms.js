@@ -86,6 +86,7 @@ import * as actioncommon from "./app/actioncommon";
 import { showEditRecordForm } from "./app/actioncommon";
 import { showTimeline } from "./app/timeline";
 import { initCaseLinks, showCaseLinks } from "./app/caselinks";
+import { showCasePeople } from "./app/casepeople";
 import { addAnchors } from "../../../smapServer/WebContent/js/libs/commonReportFunctions";
 
 const $ = window.$;
@@ -4338,6 +4339,7 @@ localise.initLocale(gUserLocale).then(function () {
             showCaseLinks(globals.gCurrentSurvey, gTasks.gSelectedRecord.instanceid, globals.gTimezone, function() {
                 getRecordChanges(gTasks.gSelectedRecord);
             });
+            showCasePeople(globals.gCurrentSurvey, gTasks.gSelectedRecord.instanceid, globals.gTimezone);
         });
 
         $('.overviewSection').hide();

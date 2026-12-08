@@ -11,6 +11,7 @@ module.exports = {
     linkages: "./WebContent/js/linkages.js",
     log: "./WebContent/js/log.js",
     issues: "./WebContent/js/issues.js",
+    people: "./WebContent/js/people.js",
     workflow: "./WebContent/js/workflow.js"
   },
   output: {

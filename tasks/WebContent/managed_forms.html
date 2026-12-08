@@ -115,6 +115,7 @@
 
             <li id="m_operations" class="nav-item restrict_role admin_role"><a class="nav-link" href="/app/operations.html"><span class="nav-label lang" data-lang="m_operations">Operations</span></a></li>
             <li id="m_issues" class="nav-item restrict_role analyst_role not_admin_role"><a class="nav-link" href="/app/tasks/issues.html"><span class="nav-label lang" data-lang="m_issues">Issues</span></a></li>
+            <li id="m_people" class="nav-item restrict_role analyst_role admin_role"><a class="nav-link" href="/app/tasks/people.html"><span class="nav-label lang" data-lang="pi_people">People</span></a></li>
             <li id="m_duplicates" class="nav-item restrict_role admin_role"><a class="nav-link" href="/app/tasks/duplicates.html"><span class="lang" data-lang="mon_dup"></span></a></li>
             <li id="m_web_forms" class="nav-item restrict_role enum_role"><a class="nav-link" href="/app/myWork/index.html"><span class="lang" data-lang="m_web_forms"></span></a></li>
             <li id="m_rep" class="nav-item restrict_role admin_role analyst_role"><a class="nav-link" href="/app/reports.html"><span class="lang" data-lang="m_reports"></span></a></li>
@@ -458,6 +459,7 @@
                 <li class="nav-item" role="presentation"><a data-bs-toggle="tab" href="#timeline-view" class="active nav-link"><i class="fas fa-stream" aria-hidden="true"></i> <span class="lang" data-lang="tl_timeline"></span></a></li>
                 <li class="nav-item" role="presentation"><a data-bs-toggle="tab" href="#data-view" class="nav-link"><i class="fa fa-list" aria-hidden="true"></i> <span class="lang" data-lang="c_data"></span></a></li>
                 <li class="nav-item" role="presentation"><a data-bs-toggle="tab" href="#links-view" class="nav-link"><i class="fas fa-link" aria-hidden="true"></i> <span class="lang" data-lang="cl_links"></span> <span id="links_count" class="badge bg-secondary"></span></a></li>
+                <li class="nav-item" role="presentation"><a data-bs-toggle="tab" href="#people-view" class="nav-link"><i class="fas fa-users" aria-hidden="true"></i> <span class="lang" data-lang="pi_people"></span> <span id="people_count" class="badge bg-secondary"></span></a></li>
             </ul>
         </div>
 
@@ -478,6 +480,26 @@
                 </div>
                 <div id="timeline-view" role="tabpanel" class="tab-pane active">
                     <div class="panel-body" id="timeline"></div>
+                </div>
+                <div id="people-view" role="tabpanel" class="tab-pane">
+                    <div class="panel-body text-start">
+                        <div id="cp_none" class="text-muted mb-2 d-none"></div>
+                        <table id="cp_table" class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th class="lang" data-lang="pi_role"></th>
+                                    <th class="lang" data-lang="c_name"></th>
+                                    <th class="lang" data-lang="pi_dob"></th>
+                                    <th class="lang" data-lang="pi_phone"></th>
+                                    <th class="lang" data-lang="pi_id"></th>
+                                    <th class="lang" data-lang="c_email"></th>
+                                    <th class="lang" data-lang="pi_other_cases"></th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
                 </div>
                 <div id="links-view" role="tabpanel" class="tab-pane">
                     <div class="panel-body text-start">
