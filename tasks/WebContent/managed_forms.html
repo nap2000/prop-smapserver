@@ -457,6 +457,7 @@
             <ul id="editTabs" class="nav nav-tabs mt-4" role="tablist">
                 <li class="nav-item" role="presentation"><a data-bs-toggle="tab" href="#timeline-view" class="active nav-link"><i class="fas fa-stream" aria-hidden="true"></i> <span class="lang" data-lang="tl_timeline"></span></a></li>
                 <li class="nav-item" role="presentation"><a data-bs-toggle="tab" href="#data-view" class="nav-link"><i class="fa fa-list" aria-hidden="true"></i> <span class="lang" data-lang="c_data"></span></a></li>
+                <li class="nav-item" role="presentation"><a data-bs-toggle="tab" href="#links-view" class="nav-link"><i class="fas fa-link" aria-hidden="true"></i> <span class="lang" data-lang="cl_links"></span> <span id="links_count" class="badge bg-secondary"></span></a></li>
             </ul>
         </div>
 
@@ -477,6 +478,28 @@
                 </div>
                 <div id="timeline-view" role="tabpanel" class="tab-pane active">
                     <div class="panel-body" id="timeline"></div>
+                </div>
+                <div id="links-view" role="tabpanel" class="tab-pane">
+                    <div class="panel-body text-start">
+                        <button id="cl_add_btn" type="button" class="btn btn-primary mb-3 lang" data-lang="cl_add"></button>
+                        <div id="cl_hidden" class="text-muted mb-2 d-none"></div>
+                        <div id="cl_none" class="text-muted mb-2 d-none"></div>
+                        <table id="cl_table" class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th class="lang" data-lang="c_type"></th>
+                                    <th class="lang" data-lang="c_survey"></th>
+                                    <th class="lang" data-lang="cl_record"></th>
+                                    <th class="lang" data-lang="c_status"></th>
+                                    <th class="lang" data-lang="cl_assigned"></th>
+                                    <th class="lang" data-lang="c_note"></th>
+                                    <th class="lang" data-lang="cl_linked_by"></th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
@@ -624,6 +647,56 @@
                 <button type="button" class="btn btn-secondary lang" data-bs-dismiss="modal" data-lang="c_close">Close</button>
                 <button id="lh_release" type="button" class="btn btn-success lang d-none" data-lang="lh_release"></button>
                 <button id="lh_place" type="button" class="btn btn-danger lang d-none" data-lang="lh_place"></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Link the open case to another -->
+<div id="caseLinkDialog" class="modal fade" tabindex="-1" aria-labelledby="caseLinkLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 id="caseLinkLabel" class="modal-title lang" data-lang="cl_add"></h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-start">
+                <div class="row mb-2">
+                    <label for="cl_type" class="col-sm-3 col-form-label lang" data-lang="c_type"></label>
+                    <div class="col-sm-9">
+                        <select id="cl_type" class="form-select">
+                            <option value="related" class="lang" data-lang="cl_related"></option>
+                            <option value="duplicate" class="lang" data-lang="cl_type_duplicate"></option>
+                            <option value="parent" class="lang" data-lang="cl_type_parent"></option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row mb-2">
+                    <label for="cl_survey" class="col-sm-3 col-form-label lang" data-lang="c_survey"></label>
+                    <div class="col-sm-9"><select id="cl_survey" class="form-select"></select></div>
+                </div>
+                <div class="row mb-2">
+                    <label for="cl_q" class="col-sm-3 col-form-label lang" data-lang="c_search"></label>
+                    <div class="col-sm-9">
+                        <div class="input-group">
+                            <input id="cl_q" type="text" class="form-control" maxlength="200" aria-describedby="cl_q_help">
+                            <button id="cl_search_btn" type="button" class="btn btn-outline-primary lang" data-lang="c_search"></button>
+                        </div>
+                        <small id="cl_q_help" class="form-text text-muted lang" data-lang="cl_search_help"></small>
+                    </div>
+                </div>
+                <div class="table-responsive mb-2" style="max-height: 20rem;">
+                    <table class="table table-sm table-hover">
+                        <tbody id="cl_results"></tbody>
+                    </table>
+                </div>
+                <label for="cl_note" class="form-label lang" data-lang="c_note"></label>
+                <textarea id="cl_note" class="form-control" rows="2" maxlength="1000"></textarea>
+                <div id="cl_msg" class="alert alert-danger mt-2 d-none"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary lang" data-bs-dismiss="modal" data-lang="c_cancel"></button>
+                <button id="cl_save" type="button" class="btn btn-primary lang" data-lang="cl_add"></button>
             </div>
         </div>
     </div>

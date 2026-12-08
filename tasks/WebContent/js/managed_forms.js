@@ -85,6 +85,7 @@ import map from "./app/mapOL3";
 import * as actioncommon from "./app/actioncommon";
 import { showEditRecordForm } from "./app/actioncommon";
 import { showTimeline } from "./app/timeline";
+import { initCaseLinks, showCaseLinks } from "./app/caselinks";
 import { addAnchors } from "../../../smapServer/WebContent/js/libs/commonReportFunctions";
 
 const $ = window.$;
@@ -463,6 +464,7 @@ localise.initLocale(gUserLocale).then(function () {
             }
             holdRequest('/surveyKPI/legalhold', { sId: globals.gCurrentSurvey, instanceid: rec.instanceid, reason: reason });
         });
+        initCaseLinks();
         $('#lh_release').click(function() {
             holdRequest('/surveyKPI/legalhold/' + encodeURIComponent($(this).data('id')) + '/release', { reason: $('#lh_reason').val().trim() });
         });
@@ -4333,6 +4335,9 @@ localise.initLocale(gUserLocale).then(function () {
         checkLoggedIn(function(){
             getSurveyRoles(globals.gCurrentSurvey, undefined, false, false);
             getRecordChanges(gTasks.gSelectedRecord);
+            showCaseLinks(globals.gCurrentSurvey, gTasks.gSelectedRecord.instanceid, globals.gTimezone, function() {
+                getRecordChanges(gTasks.gSelectedRecord);
+            });
         });
 
         $('.overviewSection').hide();

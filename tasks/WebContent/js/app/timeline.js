@@ -42,6 +42,8 @@ var KINDS = {
 	case_reopened: 'forms',
 	hold_placed: 'forms',
 	hold_released: 'forms',
+	link_added: 'forms',
+	link_removed: 'forms',
 	inbound_msg: 'messages',
 	outbound_msg: 'messages',
 	notification: 'messages',
@@ -283,6 +285,8 @@ function getIcon(e) {
 		case 'new_case': icon = 'fas fa-plus'; break;
 		case 'hold_placed': icon = 'fas fa-lock text-danger'; break;
 		case 'hold_released': icon = 'fas fa-lock-open'; break;
+		case 'link_added': icon = 'fas fa-link'; break;
+		case 'link_removed': icon = 'fas fa-unlink'; break;
 		case 'deleted': icon = 'fas fa-trash'; break;
 		case 'restored': icon = 'fas fa-trash-restore'; break;
 		default: icon = 'fas fa-inbox';
