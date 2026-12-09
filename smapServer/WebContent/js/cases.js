@@ -339,6 +339,7 @@ localise.initLocale(gUserLocale).then(function() {
             $('#cms_sq').val(settings.statusQuestion);      // The list of questions should have been set by now but it is not guaranteed
             $('#cms_cq').val(settings.criticalityQuestion);
             $('#cms_multi').prop('checked', settings.multipleAssignees === true);
+            $('#cms_linkrefs').prop('checked', settings.linkedReferences === true);
             gSavedRetention = { months: settings.retentionMonths || 0, action: settings.retentionAction === 'anonymise' ? 'anonymise' : 'delete' };
             $('#cms_rm').val(gSavedRetention.months > 0 ? gSavedRetention.months : '');
             $('#cms_ra').val(gSavedRetention.action);
@@ -591,6 +592,7 @@ localise.initLocale(gUserLocale).then(function() {
             settings.finalStatus = settings.closedStatuses.length > 0 ? settings.closedStatuses[0] : '';
             settings.criticalityQuestion = $('#cms_cq').val();
             settings.multipleAssignees = $('#cms_multi').is(':checked');
+            settings.linkedReferences = $('#cms_linkrefs').is(':checked');
 
             $('.org_alert').hide();
             addHourglass();
