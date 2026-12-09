@@ -2218,5 +2218,22 @@ define({
     "u_int_msg": "Ligações desta organização a outros sistemas. Os formulários usam o nome para se referir aos dados de uma interface, por isso não pode ser alterado depois de usado.",
     "u_int_add": "Adicionar interface",
     "u_int_name_help": "Letras minúsculas e dígitos, começando por uma letra",
-    "u_int_in_use": "Em uso"
+    "u_int_in_use": "Em uso",
+    "u_int_data": "Dados da interface",
+    "u_int_data_msg": "Dados de referência lidos de uma interface e mantidos como arquivo CSV. Os formulários referem-se a eles pelo nome exibido, nome da interface e depois nome do recurso.",
+    "u_int_none": "Nenhuma interface configurada. Adicione uma em Configurações, Interfaces.",
+    "u_wfp_gateway": "Gateway PMA",
+    "u_wfp_datalink": "Vínculos de dados",
+    "u_wfp_locations": "Locais",
+    "u_wfp_list": "Lista",
+    "u_wfp_list_help": "A lista da resposta a usar como linhas",
+    "u_wfp_env": "Ambiente",
+    "u_wfp_country": "País (ISO3)",
+    "u_wfp_country_id": "ID do país",
+    "u_wfp_agency": "Agência",
+    "u_wfp_api_base": "URL base da API",
+    "u_wfp_token_url": "URL do token",
+    "u_wfp_client_id": "ID do cliente",
+    "u_wfp_client_secret": "Segredo do cliente",
+    "u_wfp_scope": "Escopo"
 });

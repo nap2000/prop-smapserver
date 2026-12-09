@@ -110,8 +110,7 @@ along with SMAP.  If not, see <http://www.gnu.org/licenses/>.
 				<li id="mapTab" role="tab" class="nav-item"><a href="#" class="lang nav-link" data-lang="c_maps"></a></li>
 				<li id="offlineMapTab" role="tab" class="nav-item"><a href="#" class="lang nav-link" data-lang="c_offline_maps"></a></li>
 				<li id="locationTab" role="tab" class="nav-item"><a href="#" class="lang nav-link" data-lang="c_location"></a></li>
-				<li id="spListTab" role="tab" class="nav-item"><a href="#" class="lang nav-link" data-lang="c_sharepoint_list"></a></li>
-				<li id="dhis2Tab" role="tab" class="nav-item"><a href="#" class="lang nav-link" data-lang="c_dhis2"></a></li>
+				<li id="ifResTab" role="tab" class="nav-item"><a href="#" class="lang nav-link" data-lang="u_int_data"></a></li>
 			</ul>
 		</div>
 		<div class="card-body">
@@ -275,41 +274,19 @@ along with SMAP.  If not, see <http://www.gnu.org/licenses/>.
 					</div>
 				</div>
 
-				<div class="resourcePanel" id="spListPanel" style="display:none;">
+				<div class="resourcePanel" id="ifResPanel" style="display:none;">
 					<div class="container-responsive">
-						<div id="sp_sync_msg" style="display:none;" class="alert" role="alert"></div>
-						<button type="button" id="addSpList" class="btn btn-success mb-2">
+						<p class="lang text-start" data-lang="u_int_data_msg"></p>
+						<div id="ir_sync_msg" style="display:none;" class="alert" role="alert"></div>
+						<button type="button" id="addIfRes" class="btn btn-success mb-2">
 							<span class="lang" data-lang="c_add"></span>
 						</button>
 						<div class="table-responsive mt-2">
-							<table class="table table-striped" id="sp_list_table">
+							<table class="table table-striped" id="ir_table">
 								<thead>
 									<tr>
 										<th class="lang" data-lang="u_sp_resource_name"></th>
-										<th class="lang" data-lang="u_sp_list_title"></th>
-										<th class="lang" data-lang="u_sp_refresh_mins"></th>
-										<th class="lang" data-lang="u_sp_last_sync"></th>
-										<th class="lang" data-lang="c_enabled"></th>
-										<th><span class="visually-hidden lang" data-lang="c_action">Action</span></th>
-									</tr>
-								</thead>
-								<tbody id="sp_list_body"></tbody>
-							</table>
-						</div>
-					</div>
-				</div>
-
-				<div class="resourcePanel" id="dhis2Panel" style="display:none;">
-					<div class="container-responsive">
-						<div id="dh_sync_msg" style="display:none;" class="alert" role="alert"></div>
-						<button type="button" id="addDhis2Map" class="btn btn-success mb-2">
-							<span class="lang" data-lang="c_add"></span>
-						</button>
-						<div class="table-responsive mt-2">
-							<table class="table table-striped" id="dhis2_map_table">
-								<thead>
-									<tr>
-										<th class="lang" data-lang="u_sp_resource_name"></th>
+										<th class="lang" data-lang="u_interfaces"></th>
 										<th class="lang" data-lang="c_type"></th>
 										<th class="lang" data-lang="c_records"></th>
 										<th class="lang" data-lang="u_sp_refresh_mins"></th>
@@ -318,7 +295,7 @@ along with SMAP.  If not, see <http://www.gnu.org/licenses/>.
 										<th><span class="visually-hidden lang" data-lang="c_action">Action</span></th>
 									</tr>
 								</thead>
-								<tbody id="dhis2_map_body"></tbody>
+								<tbody id="ir_body"></tbody>
 							</table>
 						</div>
 					</div>
@@ -545,43 +522,89 @@ along with SMAP.  If not, see <http://www.gnu.org/licenses/>.
 </div>
 
 <!-- Popup to add/edit a SharePoint list mapping -->
-<div id="spListEditPopup" class="modal fade" tabindex="-1" aria-labelledby="spListEditLabel" aria-hidden="true" data-bs-backdrop="static">
+
+<!-- Shows the columns and first rows of a synchronised DHIS2 resource -->
+<div id="irEditPopup" class="modal fade" tabindex="-1" aria-labelledby="irEditLabel" aria-hidden="true" data-bs-backdrop="static">
 	<div class="modal-dialog">
 		<div class="modal-content">
 			<div class="modal-header">
-				<h5 id="spListEditLabel" class="modal-title lang" data-lang="c_sharepoint_list"></h5>
+				<h5 id="irEditLabel" class="modal-title lang" data-lang="u_int_data"></h5>
 				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 			</div>
-			<div class="modal-body">
-				<form id="spListEditForm">
+			<div class="modal-body text-start">
+				<form id="irEditForm" onsubmit="return false;">
 					<div class="mb-3">
-						<label class="form-label lang" data-lang="u_sp_resource_name" for="sp_smap_name"></label>
-						<input type="text" id="sp_smap_name" class="form-control" maxlength="64" required>
+						<label class="form-label lang" data-lang="u_interfaces" for="ir_interface"></label>
+						<select id="ir_interface" class="form-select"></select>
 					</div>
 					<div class="mb-3">
-						<label class="form-label lang" data-lang="u_sp_list_title" for="sp_list_title"></label>
-						<select id="sp_list_title" class="form-select" required></select>
+						<label class="form-label lang" data-lang="u_sp_resource_name" for="ir_smap_name"></label>
+						<input type="text" id="ir_smap_name" class="form-control" maxlength="64" required>
+						<div class="form-text"><code id="ir_name_preview"></code></div>
 					</div>
+
+					<!-- SharePoint -->
+					<div class="mb-3 ir_fields ir_sharepoint">
+						<label class="form-label lang" data-lang="u_sp_list_title" for="ir_sp_list"></label>
+						<select id="ir_sp_list" class="form-select"></select>
+					</div>
+
+					<!-- DHIS2 -->
+					<div class="ir_fields ir_dhis2">
+						<div class="mb-3">
+							<label class="form-label lang" data-lang="c_type" for="ir_dh_type"></label>
+							<select id="ir_dh_type" class="form-select">
+								<option value="orgunits" class="lang" data-lang="u_dh_type_orgunits"></option>
+								<option value="optionset" class="lang" data-lang="u_dh_type_optionset"></option>
+							</select>
+						</div>
+						<div class="mb-3" id="ir_dh_optionset_row" style="display:none;">
+							<label class="form-label lang" data-lang="u_dh_type_optionset" for="ir_dh_optionset"></label>
+							<select id="ir_dh_optionset" class="form-select"></select>
+						</div>
+						<div class="mb-3" id="ir_dh_ou_filter_row">
+							<label class="form-label lang" data-lang="c_filter" for="ir_dh_ou_filter"></label>
+							<input type="text" id="ir_dh_ou_filter" class="form-control" maxlength="64">
+							<div class="form-text lang" data-lang="u_dh_ou_filter_help"></div>
+						</div>
+					</div>
+
+					<!-- WFP Gateway -->
+					<div class="ir_fields ir_wfp_gateway">
+						<div class="mb-3">
+							<label class="form-label lang" data-lang="c_type" for="ir_wfp_resource"></label>
+							<select id="ir_wfp_resource" class="form-select">
+								<option value="datalink" class="lang" data-lang="u_wfp_datalink"></option>
+								<option value="locations" class="lang" data-lang="u_wfp_locations"></option>
+							</select>
+						</div>
+						<div class="mb-3">
+							<label class="form-label lang" data-lang="u_wfp_list" for="ir_wfp_path"></label>
+							<select id="ir_wfp_path" class="form-select"></select>
+							<div class="form-text lang" data-lang="u_wfp_list_help"></div>
+						</div>
+					</div>
+
 					<div class="mb-3">
-						<label class="form-label lang" data-lang="u_sp_refresh_mins" for="sp_refresh_minutes"></label>
-						<input type="number" id="sp_refresh_minutes" class="form-control" min="1" value="60" required>
+						<label class="form-label lang" data-lang="u_sp_refresh_mins" for="ir_refresh_minutes"></label>
+						<input type="number" id="ir_refresh_minutes" class="form-control" min="1" value="1440" required>
 					</div>
 					<div class="mb-3 form-check">
-						<input type="checkbox" id="sp_enabled" class="form-check-input" checked>
-						<label class="form-check-label lang" data-lang="c_enabled" for="sp_enabled"></label>
+						<input type="checkbox" id="ir_enabled" class="form-check-input" checked>
+						<label class="form-check-label lang" data-lang="c_enabled" for="ir_enabled"></label>
 					</div>
 				</form>
+				<div id="ir_edit_alert" class="alert alert-danger" role="alert" style="display:none;"></div>
 			</div>
 			<div class="modal-footer">
 				<button type="button" class="btn btn-secondary lang" data-bs-dismiss="modal" data-lang="c_close"></button>
-				<button id="saveSpList" type="button" class="btn btn-primary lang" data-lang="c_save"></button>
+				<button id="saveIfRes" type="button" class="btn btn-primary lang" data-lang="c_save"></button>
 			</div>
 		</div>
 	</div>
 </div>
 
-<!-- Shows the columns and first rows of a synchronised DHIS2 resource -->
-<div id="dhis2DataPopup" class="modal fade" tabindex="-1" aria-hidden="true">
+<div id="irDataPopup" class="modal fade" tabindex="-1" aria-hidden="true">
 	<div class="modal-dialog modal-xl">
 		<div class="modal-content">
 			<div class="modal-header">
@@ -605,73 +628,7 @@ along with SMAP.  If not, see <http://www.gnu.org/licenses/>.
 </div>
 
 <!-- Popup to add/edit a DHIS2 reference data resource -->
-<div id="dhis2MapEditPopup" class="modal fade" tabindex="-1" aria-labelledby="dhis2MapEditLabel" aria-hidden="true" data-bs-backdrop="static">
-	<div class="modal-dialog">
-		<div class="modal-content">
-			<div class="modal-header">
-				<h5 id="dhis2MapEditLabel" class="modal-title lang" data-lang="c_dhis2"></h5>
-				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-			</div>
-			<div class="modal-body">
-				<form id="dhis2MapEditForm">
-					<div class="mb-3">
-						<label class="form-label lang" data-lang="c_type" for="dh_resource_type"></label>
-						<select id="dh_resource_type" class="form-select">
-							<option value="orgunits" class="lang" data-lang="u_dh_type_orgunits"></option>
-							<option value="optionset" class="lang" data-lang="u_dh_type_optionset"></option>
-						</select>
-					</div>
-					<div class="mb-3">
-						<label class="form-label lang" data-lang="u_sp_resource_name" for="dh_smap_name"></label>
-						<input type="text" id="dh_smap_name" class="form-control" maxlength="64" required>
-						<div class="form-text"><code>dhis2_</code><span id="dh_name_preview"></span></div>
-					</div>
-					<div class="mb-3" id="dh_optionset_row" style="display:none;">
-						<label class="form-label lang" data-lang="u_dh_type_optionset" for="dh_optionset"></label>
-						<select id="dh_optionset" class="form-select"></select>
-					</div>
-					<div class="mb-3" id="dh_ou_filter_row">
-						<label class="form-label lang" data-lang="c_filter" for="dh_ou_filter"></label>
-						<input type="text" id="dh_ou_filter" class="form-control" maxlength="64">
-						<div class="form-text lang" data-lang="u_dh_ou_filter_help"></div>
-					</div>
-					<div class="mb-3">
-						<label class="form-label lang" data-lang="u_sp_refresh_mins" for="dh_refresh_minutes"></label>
-						<input type="number" id="dh_refresh_minutes" class="form-control" min="1" value="1440" required>
-					</div>
-					<div class="mb-3 form-check">
-						<input type="checkbox" id="dh_map_enabled" class="form-check-input" checked>
-						<label class="form-check-label lang" data-lang="c_enabled" for="dh_map_enabled"></label>
-					</div>
-				</form>
-			</div>
-			<div class="modal-footer">
-				<button type="button" class="btn btn-secondary lang" data-bs-dismiss="modal" data-lang="c_close"></button>
-				<button id="saveDhis2Map" type="button" class="btn btn-primary lang" data-lang="c_save"></button>
-			</div>
-		</div>
-	</div>
-</div>
 
-<div id="spListHeadersPopup" class="modal fade" tabindex="-1" aria-hidden="true">
-	<div class="modal-dialog modal-lg">
-		<div class="modal-content">
-			<div class="modal-header">
-				<h5 class="modal-title">Fields: <span id="sp_headers_title"></span></h5>
-				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-			</div>
-			<div class="modal-body">
-				<table class="table table-sm table-striped">
-					<thead><tr><th>Display Name</th><th>Internal Name</th></tr></thead>
-					<tbody id="sp_headers_list"></tbody>
-				</table>
-			</div>
-			<div class="modal-footer">
-				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-			</div>
-		</div>
-	</div>
-</div>
 
 </body>
 </html>

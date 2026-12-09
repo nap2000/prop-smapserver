@@ -1525,6 +1525,8 @@ const moment = window.moment;
 			return localise.set["u_sharepoint"];
 		} else if(type === 'dhis2') {
 			return localise.set["c_dhis2"];
+		} else if(type === 'wfp_gateway') {
+			return localise.set["u_wfp_gateway"];
 		}
 		return type;
 	}
@@ -1563,6 +1565,16 @@ const moment = window.moment;
 		$('#dh_api_version').val(c.api_version || '');
 		$('#dh_api_token').val(sec.api_token || '');
 
+		$('#wfp_env').val(c.env || 'dev');
+		$('#wfp_country').val(c.country || '');
+		$('#wfp_country_id').val(c.country_id || '');
+		$('#wfp_agency').val(c.agency || '');
+		$('#wfp_api_base').val(c.api_base || '');
+		$('#wfp_token_url').val(c.token_url || '');
+		$('#wfp_client_id').val(c.client_id || '');
+		$('#wfp_scope').val(c.scope || '');
+		$('#wfp_client_secret').val(sec.client_secret || '');
+
 		interfaceTypeChanged(item.type);
 		window.bsModalShow('#interfacePopup');
 	}
@@ -1597,6 +1609,20 @@ const moment = window.moment;
 			};
 			item.secrets = {
 				api_token: $('#dh_api_token').val().trim()
+			};
+		} else if(type === 'wfp_gateway') {
+			item.config = {
+				env: $('#wfp_env').val(),
+				country: $('#wfp_country').val().trim(),
+				country_id: $('#wfp_country_id').val().trim(),
+				agency: $('#wfp_agency').val().trim(),
+				api_base: $('#wfp_api_base').val().trim(),
+				token_url: $('#wfp_token_url').val().trim(),
+				client_id: $('#wfp_client_id').val().trim(),
+				scope: $('#wfp_scope').val().trim()
+			};
+			item.secrets = {
+				client_secret: $('#wfp_client_secret').val()
 			};
 		}
 

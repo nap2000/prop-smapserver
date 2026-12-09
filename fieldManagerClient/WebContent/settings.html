@@ -1245,6 +1245,7 @@
 							<select id="int_type" class="form-select">
 								<option value="sharepoint" class="lang" data-lang="u_sharepoint"></option>
 								<option value="dhis2" class="lang" data-lang="c_dhis2"></option>
+								<option value="wfp_gateway" class="lang" data-lang="u_wfp_gateway"></option>
 							</select>
 						</div>
 					</div>
@@ -1342,6 +1343,67 @@
 							<div class="col-sm-6">
 								<input class="form-control" type="text" id="dh_api_version" maxlength="8" placeholder="42">
 								<small class="form-text text-muted lang" data-lang="u_dh_version_help"></small>
+							</div>
+						</div>
+					</div>
+					<!-- WFP Gateway -->
+					<div class="int_fields int_wfp_gateway mt-2" style="display:none;">
+						<div class="form-group row mt-2">
+							<label for="wfp_env" data-lang="u_wfp_env" class="lang col-sm-4 control-label"></label>
+							<div class="col-sm-6">
+								<select id="wfp_env" class="form-select">
+									<option value="dev">dev</option>
+									<option value="qa">qa</option>
+									<option value="prod">prod</option>
+								</select>
+							</div>
+						</div>
+						<div class="form-group row mt-2">
+							<label for="wfp_country" data-lang="u_wfp_country" class="lang col-sm-4 control-label"></label>
+							<div class="col-sm-6">
+								<input type="text" id="wfp_country" class="form-control" maxlength="3" placeholder="eth">
+							</div>
+						</div>
+						<div class="form-group row mt-2">
+							<label for="wfp_country_id" data-lang="u_wfp_country_id" class="lang col-sm-4 control-label"></label>
+							<div class="col-sm-6">
+								<input type="text" id="wfp_country_id" class="form-control">
+							</div>
+						</div>
+						<div class="form-group row mt-2">
+							<label for="wfp_agency" data-lang="u_wfp_agency" class="lang col-sm-4 control-label"></label>
+							<div class="col-sm-6">
+								<input type="text" id="wfp_agency" class="form-control" placeholder="wv">
+							</div>
+						</div>
+						<div class="form-group row mt-2">
+							<label for="wfp_api_base" data-lang="u_wfp_api_base" class="lang col-sm-4 control-label"></label>
+							<div class="col-sm-6">
+								<input type="url" id="wfp_api_base" class="form-control" placeholder="https://gateway.api.wfp.org">
+							</div>
+						</div>
+						<div class="form-group row mt-2">
+							<label for="wfp_token_url" data-lang="u_wfp_token_url" class="lang col-sm-4 control-label"></label>
+							<div class="col-sm-6">
+								<input type="url" id="wfp_token_url" class="form-control">
+							</div>
+						</div>
+						<div class="form-group row mt-2">
+							<label for="wfp_client_id" data-lang="u_wfp_client_id" class="lang col-sm-4 control-label"></label>
+							<div class="col-sm-6">
+								<input type="text" id="wfp_client_id" class="form-control" autocomplete="off">
+							</div>
+						</div>
+						<div class="form-group row mt-2">
+							<label for="wfp_client_secret" data-lang="u_wfp_client_secret" class="lang col-sm-4 control-label"></label>
+							<div class="col-sm-6">
+								<input type="password" id="wfp_client_secret" class="form-control" autocomplete="new-password">
+							</div>
+						</div>
+						<div class="form-group row mt-2">
+							<label for="wfp_scope" data-lang="u_wfp_scope" class="lang col-sm-4 control-label"></label>
+							<div class="col-sm-6">
+								<input type="text" id="wfp_scope" class="form-control">
 							</div>
 						</div>
 					</div>

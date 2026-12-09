@@ -264,48 +264,41 @@ $(function() {
 		getMaps();
 
 		/*
-         * Set up SharePoint lists tab
-         */
-		$('#spListTab a').click(function(e) {
+		 * Set up the interface data tab: reference data read from SharePoint, DHIS2 or WFP
+		 */
+		$('#ifResTab a').click(function(e) {
 			e.preventDefault();
 			window.bsTabShow(this);
 			$('.resourcePanel').hide();
-			$('#spListPanel').show();
-			getSpListMaps();
+			$('#ifResPanel').show();
+			getIfResources();
 		});
-
-		$('#addSpList').click(function() {
-			edit_sp_list();
-			window.bsModalShow('#spListEditPopup');
+		$('#addIfRes').click(function() {
+			editIfResource(-1);
 		});
-
-		$('#saveSpList').click(function() { saveSpList(); });
-
-		/*
-         * Set up DHIS2 reference data tab
-         */
-		$('#dhis2Tab a').click(function (e) {
-			e.preventDefault();
-			window.bsTabShow(this);
-			$('.resourcePanel').hide();
-			$('#dhis2Panel').show();
-			getDhis2Maps();
+		$('#saveIfRes').click(function() {
+			saveIfResource();
 		});
-
-		$('#addDhis2Map').click(function() {
-			edit_dhis2_map();
-			window.bsModalShow('#dhis2MapEditPopup');
+		$('#ir_interface').change(function() {
+			irInterfaceChanged();
 		});
-
-		$('#saveDhis2Map').click(function() { saveDhis2Map(); });
-
-		// Show the name a form will use, as it is typed
-		$('#dh_smap_name').on('input', function() {
-			$('#dh_name_preview').text($(this).val().trim());
+		$('#ir_smap_name').on('input', function() {
+			irNamePreview();
 		});
-
-		$('#dh_resource_type').change(function() {
-			dhis2TypeChanged();
+		$('#ir_dh_type').change(function() {
+			irDhis2TypeChanged();
+		});
+		$('#ir_wfp_resource').change(function() {
+			irLoadWfpPaths();
+		});
+		$('#ir_body').on('click', '.ir_edit', function() {
+			editIfResource($(this).data('idx'));
+		}).on('click', '.ir_data', function() {
+			showIfResourceData(gIfResources[$(this).data('idx')]);
+		}).on('click', '.ir_sync', function() {
+			syncIfResource(gIfResources[$(this).data('idx')]);
+		}).on('click', '.ir_del', function() {
+			deleteIfResource(gIfResources[$(this).data('idx')]);
 		});
 
 		/*
@@ -329,7 +322,7 @@ $(function() {
 		 * Do it here as menus will have been set automatically according to security privileges
 		 */
 		if(gIsSurvey) {
-			$('#mapTab, #locationTab, #spListTab, #dhis2Tab').hide();
+			$('#mapTab, #locationTab, #ifResTab').hide();
 			$('#m_monitor, #m_tm, #m_user, #m_settings, #m_logs').hide();
 			$('#m_form').show();
 			$('#page_title').text(localise.set["sr_sm"]);
@@ -930,85 +923,347 @@ $(function() {
 	}
 
 	// -------------------------------------------------------------------------
-	// DHIS2 reference data
+	// Interface data: reference data read from an interface and cached as CSV
+	// Everything shown came from the server or another system, so it is encoded or set as text
 	// -------------------------------------------------------------------------
 
-	let gDhis2Maps = [];
-	let gDhis2MapEditId = -1;
+	let gIfResources = [];
+	let gInterfaces = [];
+	let gIfResEditIdx = -1;
 
-	function getDhis2Maps() {
+	function getIfResources() {
 		addHourglass();
 		$.ajax({
-			url: '/surveyKPI/dhis2/maps',
+			url: '/surveyKPI/interfaces/resources',
 			dataType: 'json',
 			cache: false,
 			success: function(data) {
 				removeHourglass();
 				if(handleLogout(data)) {
-					gDhis2Maps = data;
-					updateDhis2MapTable(data);
+					gIfResources = data || [];
+					updateIfResourceTable();
 				}
 			},
 			error: function(xhr) {
 				removeHourglass();
 				if(handleLogout(xhr.responseText)) {
 					if(xhr.readyState !== 0 && xhr.status !== 0) {
-						console.log("Error getting DHIS2 resources: " + xhr.responseText);
+						console.log("Error getting interface data: " + xhr.responseText);
 					}
 				}
 			}
 		});
 	}
 
-	function updateDhis2MapTable(data) {
+	function getInterfaces(callback) {
+		$.ajax({
+			url: '/surveyKPI/interfaces',
+			dataType: 'json',
+			cache: false,
+			success: function(data) {
+				if(handleLogout(data)) {
+					gInterfaces = data || [];
+					callback();
+				}
+			},
+			error: function(xhr) {
+				if(handleLogout(xhr.responseText)) {
+					alert(xhr.responseText || localise.set["c_error"]);
+				}
+			}
+		});
+	}
+
+	function interfaceTypeLabel(type) {
+		if(type === 'sharepoint') {
+			return localise.set["u_sharepoint"];
+		} else if(type === 'dhis2') {
+			return localise.set["c_dhis2"];
+		} else if(type === 'wfp_gateway') {
+			return localise.set["u_wfp_gateway"];
+		}
+		return type;
+	}
+
+	function resourceLabel(r) {
+		if(r.interface_type === 'dhis2') {
+			return r.resource === 'optionset' ? localise.set["u_dh_type_optionset"] : localise.set["u_dh_type_orgunits"];
+		} else if(r.interface_type === 'wfp_gateway') {
+			let label = r.resource === 'locations' ? localise.set["u_wfp_locations"] : localise.set["u_wfp_datalink"];
+			return label + (r.params && r.params.path ? ': ' + r.params.path : '');
+		}
+		return r.resource || '';
+	}
+
+	function updateIfResourceTable() {
 		let h = [], idx = -1;
-		for(let i = 0; i < data.length; i++) {
-			let m = data[i];
+		for(let i = 0; i < gIfResources.length; i++) {
+			let r = gIfResources[i];
 			h[++idx] = '<tr>';
-			h[++idx] = '<td><code>dhis2_' + htmlEncode(m.smap_name) + '</code></td>';
-			h[++idx] = '<td>' + htmlEncode(dhis2TypeLabel(m.resource_type)) + '</td>';
-			h[++idx] = '<td>' + (m.row_count ? htmlEncode(String(m.row_count)) : '-') + '</td>';
-			h[++idx] = '<td>' + htmlEncode(String(m.refresh_minutes)) + '</td>';
+			h[++idx] = '<td><code>' + htmlEncode(r.file_name) + '</code></td>';
+			h[++idx] = '<td>' + htmlEncode(r.interface_name) + '</td>';
+			h[++idx] = '<td>' + htmlEncode(resourceLabel(r)) + '</td>';
+			h[++idx] = '<td>' + (r.row_count ? htmlEncode(String(r.row_count)) : '-') + '</td>';
+			h[++idx] = '<td>' + htmlEncode(String(r.refresh_minutes)) + '</td>';
 			// The result matters as much as the time, a sync that failed says why here
-			h[++idx] = '<td>' + (m.last_sync ? htmlEncode(m.last_sync) : '-')
-					+ (m.last_sync_result && m.last_sync_result !== 'OK'
-						? '<br><span class="text-danger">' + htmlEncode(m.last_sync_result) + '</span>' : '')
+			h[++idx] = '<td>' + (r.last_sync ? htmlEncode(r.last_sync) : '-')
+					+ (r.last_sync_result && r.last_sync_result !== 'OK'
+						? '<br><span class="text-danger">' + htmlEncode(r.last_sync_result) + '</span>' : '')
 					+ '</td>';
-			h[++idx] = '<td>' + (m.enabled ? '<i class="fas fa-check text-success"></i>' : '') + '</td>';
+			h[++idx] = '<td>' + (r.enabled ? '<i class="fas fa-check text-success"></i>' : '') + '</td>';
 			h[++idx] = '<td class="text-nowrap">';
-			h[++idx] = '<button type="button" data-idx="' + i + '" class="btn btn-info btn-sm mx-1 dh_edit_map"><i class="far fa-edit"></i></button>';
-			h[++idx] = '<button type="button" data-idx="' + i + '" class="btn btn-secondary btn-sm mx-1 dh_data_map"><i class="fas fa-list"></i></button>';
-			h[++idx] = '<button type="button" data-idx="' + i + '" class="btn btn-primary btn-sm mx-1 dh_sync_map" title="' + localise.set["u_sp_sync_now"] + '"><i class="fas fa-sync-alt"></i></button>';
-			h[++idx] = '<button type="button" data-idx="' + i + '" class="btn btn-danger btn-sm mx-1 dh_del_map"><i class="fas fa-trash-alt"></i></button>';
+			h[++idx] = '<button type="button" data-idx="' + i + '" class="btn btn-info btn-sm mx-1 ir_edit"><i class="far fa-edit"></i></button>';
+			h[++idx] = '<button type="button" data-idx="' + i + '" class="btn btn-secondary btn-sm mx-1 ir_data"><i class="fas fa-list"></i></button>';
+			h[++idx] = '<button type="button" data-idx="' + i + '" class="btn btn-primary btn-sm mx-1 ir_sync" title="' + htmlEncode(localise.set["u_sp_sync_now"]) + '"><i class="fas fa-sync-alt"></i></button>';
+			h[++idx] = '<button type="button" data-idx="' + i + '" class="btn btn-danger btn-sm mx-1 ir_del"><i class="fas fa-trash-alt"></i></button>';
 			h[++idx] = '</td>';
 			h[++idx] = '</tr>';
 		}
-		$('#dhis2_map_body').html(h.join(''));
+		$('#ir_body').html(h.join(''));
+	}
 
-		$('.dh_edit_map').click(function() {
-			edit_dhis2_map($(this).data('idx'));
-			window.bsModalShow('#dhis2MapEditPopup');
+	/*
+	 * Open the editor, idx -1 for a new resource.  The interfaces are read first, the choices
+	 * that follow depend on which one is picked
+	 */
+	function editIfResource(idx) {
+		getInterfaces(function() {
+			let r = idx >= 0 ? gIfResources[idx] : undefined;
+			gIfResEditIdx = idx;
+			$('#ir_edit_alert').hide();
+
+			let $sel = $('#ir_interface').empty();
+			gInterfaces.forEach(function(i) {
+				$sel.append($('<option>').val(i.id).text(i.name + ' (' + interfaceTypeLabel(i.type) + ')'));
+			});
+			if(!gInterfaces.length) {
+				$('#ir_edit_alert').text(localise.set["u_int_none"]).show();
+			}
+
+			let p = (r && r.params) || {};
+			$('#ir_interface').val(r ? r.interface_id : (gInterfaces.length ? gInterfaces[0].id : ''));
+			$('#ir_smap_name').val(r ? r.smap_name : '');
+			$('#ir_refresh_minutes').val(r ? r.refresh_minutes : 1440);
+			$('#ir_enabled').prop('checked', r ? r.enabled : true);
+			$('#ir_dh_type').val(r && r.interface_type === 'dhis2' ? r.resource : 'orgunits');
+			$('#ir_dh_ou_filter').val(p.ou_filter || '');
+			$('#ir_wfp_resource').val(r && r.interface_type === 'wfp_gateway' ? r.resource : 'datalink');
+
+			irInterfaceChanged(r);
+			window.bsModalShow('#irEditPopup');
 		});
-		$('.dh_data_map').click(function() {
-			show_dhis2_data(gDhis2Maps[$(this).data('idx')].id);
-		});
-		$('.dh_sync_map').click(function() {
-			sync_dhis2_map(gDhis2Maps[$(this).data('idx')].id);
-		});
-		$('.dh_del_map').click(function() {
-			delete_dhis2_map(gDhis2Maps[$(this).data('idx')].id);
+	}
+
+	function selectedInterface() {
+		let id = parseInt($('#ir_interface').val(), 10);
+		return gInterfaces.find(function(i) { return i.id === id; });
+	}
+
+	function irNamePreview() {
+		let i = selectedInterface();
+		$('#ir_name_preview').text((i ? i.name : '') + '_' + $('#ir_smap_name').val().trim());
+	}
+
+	function irInterfaceChanged(r) {
+		let i = selectedInterface();
+		$('.ir_fields').hide();
+		irNamePreview();
+		if(!i) {
+			return;
+		}
+		$('.ir_' + i.type).show();
+		let p = (r && r.params) || {};
+		if(i.type === 'sharepoint') {
+			irLoadAvailable(i, undefined, $('#ir_sp_list'), r ? r.resource : undefined, function(v) {
+				return {value: v, label: v};
+			});
+		} else if(i.type === 'dhis2') {
+			irDhis2TypeChanged(p.dhis2_ref);
+		} else if(i.type === 'wfp_gateway') {
+			irLoadWfpPaths(p.path);
+		}
+	}
+
+	function irDhis2TypeChanged(selectedRef) {
+		if($('#ir_dh_type').val() === 'optionset') {
+			$('#ir_dh_ou_filter_row').hide();
+			$('#ir_dh_optionset_row').show();
+			irLoadAvailable(selectedInterface(), undefined, $('#ir_dh_optionset'), selectedRef, function(os) {
+				return {value: os.uid, label: os.name + (os.code ? ' (' + os.code + ')' : '')};
+			});
+		} else {
+			$('#ir_dh_optionset_row').hide();
+			$('#ir_dh_ou_filter_row').show();
+		}
+	}
+
+	function irLoadWfpPaths(selectedPath) {
+		irLoadAvailable(selectedInterface(), $('#ir_wfp_resource').val(), $('#ir_wfp_path'), selectedPath, function(p) {
+			return {value: p, label: p === '' ? '(' + localise.set["c_all"] + ')' : p};
 		});
 	}
 
 	/*
-	 * The columns are generated from the client's own DHIS2 level names and group set codes, so
-	 * they cannot be guessed when writing a choice filter.  Showing the data is the quickest way
-	 * to find out what to filter on
+	 * Ask the other system what it offers, so the user picks rather than types
 	 */
-	function show_dhis2_data(id) {
+	function irLoadAvailable(i, resource, $sel, selected, toOption) {
+		$sel.empty();
+		if(!i) {
+			return;
+		}
+		$.ajax({
+			url: '/surveyKPI/interfaces/resources/available/' + encodeURIComponent(i.id)
+				+ (resource ? '?resource=' + encodeURIComponent(resource) : ''),
+			dataType: 'json',
+			cache: false,
+			success: function(data) {
+				if(handleLogout(data)) {
+					(data || []).forEach(function(item) {
+						let o = toOption(item);
+						$sel.append($('<option>').val(o.value).text(o.label));
+					});
+					if(typeof selected !== 'undefined' && selected !== null) {
+						if($sel.find('option').filter(function() { return this.value === selected; }).length === 0) {
+							$sel.append($('<option>').val(selected).text(selected));
+						}
+						$sel.val(selected);
+					}
+				}
+			},
+			error: function(xhr) {
+				if(handleLogout(xhr.responseText)) {
+					// Usually the connection is not set up or not reachable.  Say which
+					$('#ir_edit_alert').text(xhr.responseText || localise.set["c_error"]).show();
+					if(typeof selected !== 'undefined' && selected !== null) {
+						$sel.append($('<option>').val(selected).text(selected)).val(selected);
+					}
+				}
+			}
+		});
+	}
+
+	function saveIfResource() {
+		let i = selectedInterface();
+		if(!i) {
+			return;
+		}
+		let r = {
+			interface_id: i.id,
+			smap_name: $('#ir_smap_name').val().trim(),
+			refresh_minutes: parseInt($('#ir_refresh_minutes').val(), 10) || 1440,
+			enabled: $('#ir_enabled').prop('checked'),
+			params: {}
+		};
+		// Each type carries only what it needs, so an old value cannot linger after a change
+		if(i.type === 'sharepoint') {
+			r.resource = $('#ir_sp_list').val();
+		} else if(i.type === 'dhis2') {
+			r.resource = $('#ir_dh_type').val();
+			if(r.resource === 'optionset') {
+				r.params.dhis2_ref = $('#ir_dh_optionset').val();
+			} else {
+				r.params.ou_filter = $('#ir_dh_ou_filter').val().trim();
+			}
+		} else if(i.type === 'wfp_gateway') {
+			r.resource = $('#ir_wfp_resource').val();
+			r.params.path = $('#ir_wfp_path').val() || '';
+		}
+
+		let existing = gIfResEditIdx >= 0 ? gIfResources[gIfResEditIdx] : undefined;
+		$('#ir_edit_alert').hide();
 		addHourglass();
 		$.ajax({
-			url: '/surveyKPI/dhis2/maps/' + id + '/data',
+			type: existing ? 'PUT' : 'POST',
+			url: '/surveyKPI/interfaces/resources' + (existing ? '/' + encodeURIComponent(existing.id) : ''),
+			contentType: 'application/json',
+			data: JSON.stringify(r),
+			success: function(data) {
+				removeHourglass();
+				if(handleLogout(data)) {
+					window.bsModalHide('#irEditPopup');
+					getIfResources();
+				}
+			},
+			error: function(xhr) {
+				removeHourglass();
+				if(handleLogout(xhr.responseText)) {
+					$('#ir_edit_alert').text(localise.set["msg_err_save"] + " " + (xhr.responseText || '')).show();
+				}
+			}
+		});
+	}
+
+	function deleteIfResource(r) {
+		if(!r || !confirm(localise.set["msg_confirm_del"] + ' ' + r.file_name + '?')) {
+			return;
+		}
+		addHourglass();
+		$.ajax({
+			type: 'DELETE',
+			url: '/surveyKPI/interfaces/resources/' + encodeURIComponent(r.id),
+			success: function(data) {
+				removeHourglass();
+				if(handleLogout(data)) {
+					getIfResources();
+				}
+			},
+			error: function(xhr) {
+				removeHourglass();
+				if(handleLogout(xhr.responseText)) {
+					alert(localise.set["msg_err_del"] + " " + xhr.responseText);
+				}
+			}
+		});
+	}
+
+	/*
+	 * A sync can fail for reasons the user can act on, a missing connection or a filter that
+	 * matches nothing, so show the reason from the server rather than a generic failure
+	 */
+	function syncIfResource(r) {
+		if(!r) {
+			return;
+		}
+		$('#ir_sync_msg').hide();
+		addHourglass();
+		$.ajax({
+			type: 'POST',
+			url: '/surveyKPI/interfaces/resources/' + encodeURIComponent(r.id) + '/sync',
+			success: function(data) {
+				removeHourglass();
+				if(handleLogout(data)) {
+					let count = '';
+					try {
+						let result = (typeof data === 'object') ? data : JSON.parse(data);
+						count = ' ' + result.count + ' ' + localise.set["c_records"];
+					} catch(e) {}
+					$('#ir_sync_msg').removeClass('alert-danger').addClass('alert-success')
+						.text(localise.set["c_success"] + count).show();
+					getIfResources();
+				}
+			},
+			error: function(xhr) {
+				removeHourglass();
+				if(handleLogout(xhr.responseText)) {
+					$('#ir_sync_msg').removeClass('alert-success').addClass('alert-danger')
+						.text(xhr.responseText || localise.set["msg_err_sp_sync"]).show();
+					getIfResources();		// The failure is recorded against the resource
+				}
+			}
+		});
+	}
+
+	/*
+	 * The columns are generated from the other system, so they cannot be guessed when writing a
+	 * choice filter.  Showing the data is the quickest way to find out what to filter on
+	 */
+	function showIfResourceData(r) {
+		if(!r) {
+			return;
+		}
+		addHourglass();
+		$.ajax({
+			url: '/surveyKPI/interfaces/resources/' + encodeURIComponent(r.id) + '/data',
 			dataType: 'json',
 			cache: false,
 			success: function(data) {
@@ -1016,9 +1271,7 @@ $(function() {
 				if(!handleLogout(data)) {
 					return;
 				}
-
 				$('#dh_data_title').text(data.name);
-
 				let shown = (data.rows || []).length;
 				$('#dh_data_summary').text(shown
 					? shown + ' / ' + data.total + ' ' + localise.set["c_records"]
@@ -1039,8 +1292,7 @@ $(function() {
 					body[++bidx] = '</tr>';
 				});
 				$('#dh_data_body').html(body.join(''));
-
-				window.bsModalShow('#dhis2DataPopup');
+				window.bsModalShow('#irDataPopup');
 			},
 			error: function(xhr) {
 				removeHourglass();
@@ -1051,394 +1303,6 @@ $(function() {
 		});
 	}
 
-	function dhis2TypeLabel(type) {
-		if(type === 'optionset') {
-			return localise.set["u_dh_type_optionset"];
-		}
-		return localise.set["u_dh_type_orgunits"];
-	}
-
-	/*
-	 * Each resource type needs different details, so only the relevant ones are shown
-	 */
-	function dhis2TypeChanged(selectedRef) {
-		let type = $('#dh_resource_type').val();
-		if(type === 'optionset') {
-			$('#dh_ou_filter_row').hide();
-			$('#dh_optionset_row').show();
-			loadDhis2OptionSets(selectedRef);
-		} else {
-			$('#dh_optionset_row').hide();
-			$('#dh_ou_filter_row').show();
-		}
-	}
-
-	/*
-	 * The option sets are read from the client's DHIS2, so the user chooses from a list rather
-	 * than having to know an identifier
-	 */
-	function loadDhis2OptionSets(selectedRef) {
-		$.ajax({
-			url: '/surveyKPI/dhis2/server/optionsets',
-			dataType: 'json',
-			cache: false,
-			success: function(data) {
-				if(handleLogout(data)) {
-					let $sel = $('#dh_optionset').empty();
-					(data || []).forEach(function(os) {
-						let label = os.name + (os.code ? ' (' + os.code + ')' : '');
-						$sel.append($('<option>').val(os.uid).text(label));
-					});
-					if(selectedRef) {
-						$sel.val(selectedRef);
-					}
-				}
-			},
-			error: function(xhr) {
-				if(handleLogout(xhr.responseText)) {
-					// Usually no connection set up, or DHIS2 unreachable.  Say which
-					$('#dh_optionset').empty();
-					$('#dh_sync_msg')
-						.removeClass('alert-success').addClass('alert-danger')
-						.text(xhr.responseText || localise.set["c_error"])
-						.show();
-				}
-			}
-		});
-	}
-
-	function edit_dhis2_map(idx) {
-		$('#dh_sync_msg').hide();
-		if(typeof idx !== 'undefined') {
-			let m = gDhis2Maps[idx];
-			$('#dh_resource_type').val(m.resource_type || 'orgunits');
-			$('#dh_smap_name').val(m.smap_name);
-			$('#dh_ou_filter').val(m.ou_filter || '');
-			$('#dh_refresh_minutes').val(m.refresh_minutes);
-			$('#dh_map_enabled').prop('checked', m.enabled);
-			$('#dh_name_preview').text(m.smap_name);
-			gDhis2MapEditId = m.id;
-			dhis2TypeChanged(m.dhis2_ref);
-		} else {
-			$('#dh_resource_type').val('orgunits');
-			$('#dh_smap_name').val('');
-			$('#dh_ou_filter').val('');
-			$('#dh_refresh_minutes').val(1440);
-			$('#dh_map_enabled').prop('checked', true);
-			$('#dh_name_preview').text('');
-			gDhis2MapEditId = -1;
-			dhis2TypeChanged();
-		}
-	}
-
-	function saveDhis2Map() {
-		let type = $('#dh_resource_type').val();
-		let m = {
-			id: gDhis2MapEditId,
-			smap_name: $('#dh_smap_name').val().trim(),
-			resource_type: type,
-			// Each type carries only what it needs, so an old value cannot linger after a change
-			dhis2_ref: type === 'optionset' ? $('#dh_optionset').val() : '',
-			ou_filter: type === 'orgunits' ? $('#dh_ou_filter').val().trim() : '',
-			refresh_minutes: parseInt($('#dh_refresh_minutes').val(), 10) || 1440,
-			enabled: $('#dh_map_enabled').prop('checked')
-		};
-		if(!m.smap_name) {
-			return;
-		}
-		// The server validates the name and says why it was rejected, so there is no second
-		// copy of the rule here to drift out of step
-		let isNew = gDhis2MapEditId < 0;
-		addHourglass();
-		$.ajax({
-			type: isNew ? 'POST' : 'PUT',
-			url: '/surveyKPI/dhis2/maps' + (isNew ? '' : '/' + gDhis2MapEditId),
-			contentType: 'application/json',
-			data: JSON.stringify(m),
-			success: function(data) {
-				removeHourglass();
-				if(handleLogout(data)) {
-					window.bsModalHide('#dhis2MapEditPopup');
-					getDhis2Maps();
-				}
-			},
-			error: function(xhr) {
-				removeHourglass();
-				if(handleLogout(xhr.responseText)) {
-					alert(localise.set["msg_err_save"] + " " + xhr.responseText);
-				}
-			}
-		});
-	}
-
-	function delete_dhis2_map(id) {
-		addHourglass();
-		$.ajax({
-			type: 'DELETE',
-			url: '/surveyKPI/dhis2/maps/' + id,
-			success: function(data) {
-				removeHourglass();
-				if(handleLogout(data)) {
-					getDhis2Maps();
-				}
-			},
-			error: function(xhr) {
-				removeHourglass();
-				if(handleLogout(xhr.responseText)) {
-					alert(localise.set["msg_err_del"] + " " + xhr.responseText);
-				}
-			}
-		});
-	}
-
-	/*
-	 * A sync can fail for reasons the user can act on, a missing connection or a filter that
-	 * matches nothing, so show the reason from the server rather than a generic failure
-	 */
-	function sync_dhis2_map(id) {
-		$('#dh_sync_msg').hide();
-		addHourglass();
-		$.ajax({
-			type: 'POST',
-			url: '/surveyKPI/dhis2/maps/' + id + '/sync',
-			success: function(data) {
-				removeHourglass();
-				if(handleLogout(data)) {
-					var count = '';
-					try {
-						var result = (typeof data === 'object') ? data : JSON.parse(data);
-						count = ' ' + result.count + ' ' + localise.set["c_records"];
-					} catch(e) {}
-					$('#dh_sync_msg')
-						.removeClass('alert-danger').addClass('alert-success')
-						.text(localise.set["c_success"] + count)
-						.show();
-					getDhis2Maps();
-				}
-			},
-			error: function(xhr) {
-				removeHourglass();
-				if(handleLogout(xhr.responseText)) {
-					$('#dh_sync_msg')
-						.removeClass('alert-success').addClass('alert-danger')
-						.text(xhr.responseText || localise.set["msg_err_sp_sync"])
-						.show();
-					getDhis2Maps();		// The failure is recorded against the resource
-				}
-			}
-		});
-	}
-
-	// -------------------------------------------------------------------------
-	// SharePoint list mappings
-	// -------------------------------------------------------------------------
-
-	let gSpListMaps = [];
-	let gSpListEditId = -1;
-
-	function getSpListMaps() {
-		addHourglass();
-		$.ajax({
-			url: '/surveyKPI/sharepoint/listmaps',
-			dataType: 'json',
-			cache: false,
-			success: function(data) {
-				removeHourglass();
-				if(handleLogout(data)) {
-					gSpListMaps = data;
-					updateSpListTable(data);
-				}
-			},
-			error: function(xhr) {
-				removeHourglass();
-				if(xhr.readyState !== 0 && xhr.status !== 0) {
-					console.log("Error getting SharePoint list maps: " + xhr.responseText);
-				}
-			}
-		});
-	}
-
-	function updateSpListTable(data) {
-		let h = [], idx = -1;
-		for(let i = 0; i < data.length; i++) {
-			let m = data[i];
-			h[++idx] = '<tr>';
-			h[++idx] = '<td>' + htmlEncode(m.smap_name) + '</td>';
-			h[++idx] = '<td>' + htmlEncode(m.list_title) + '</td>';
-			h[++idx] = '<td>' + htmlEncode(String(m.refresh_minutes)) + '</td>';
-			h[++idx] = '<td>' + (m.last_sync ? htmlEncode(m.last_sync) : '-') + '</td>';
-			h[++idx] = '<td>' + (m.enabled ? '<i class="fas fa-check text-success"></i>' : '') + '</td>';
-			h[++idx] = '<td class="text-nowrap">';
-			h[++idx] = '<button type="button" data-idx="' + i + '" class="btn btn-info btn-sm mx-1 sp_edit_map"><i class="far fa-edit"></i></button>';
-			h[++idx] = '<button type="button" data-idx="' + i + '" class="btn btn-secondary btn-sm mx-1 sp_headers_btn" title="Show fields"><i class="fas fa-list"></i></button>';
-			h[++idx] = '<button type="button" data-idx="' + i + '" class="btn btn-primary btn-sm mx-1 sp_sync_map" title="' + localise.set["u_sp_sync_now"] + '"><i class="fas fa-sync-alt"></i></button>';
-			h[++idx] = '<button type="button" data-idx="' + i + '" class="btn btn-danger btn-sm mx-1 sp_del_map"><i class="fas fa-trash-alt"></i></button>';
-			h[++idx] = '</td>';
-			h[++idx] = '</tr>';
-		}
-		$('#sp_list_body').html(h.join(''));
-
-		$('.sp_edit_map').click(function() {
-			edit_sp_list($(this).data('idx'));
-			window.bsModalShow('#spListEditPopup');
-		});
-		$('.sp_sync_map').click(function() {
-			sync_sp_list(gSpListMaps[$(this).data('idx')].id);
-		});
-		$('.sp_del_map').click(function() {
-			delete_sp_list(gSpListMaps[$(this).data('idx')].id);
-		});
-		$('.sp_headers_btn').click(function() {
-			show_sp_headers(gSpListMaps[$(this).data('idx')].list_title);
-		});
-	}
-
-	function show_sp_headers(listTitle) {
-		addHourglass();
-		$.ajax({
-			url: '/surveyKPI/sharepoint/lists/' + encodeURIComponent(listTitle) + '/fields',
-			dataType: 'json',
-			cache: false,
-			success: function(data) {
-				removeHourglass();
-				let h = [], idx = -1;
-				(data || []).forEach(function(f) {
-					h[++idx] = '<tr><td>' + htmlEncode(f.displayName) + '</td><td><code>' + htmlEncode(f.internalName) + '</code></td></tr>';
-				});
-				$('#sp_headers_list').html(h.join(''));
-				$('#sp_headers_title').text(listTitle);
-				window.bsModalShow('#spListHeadersPopup');
-			},
-			error: function(xhr) {
-				removeHourglass();
-				console.log("Error loading SharePoint fields: " + xhr.responseText);
-			}
-		});
-	}
-
-	function loadSpListTitles(selectedTitle, callback) {
-		$.ajax({
-			url: '/surveyKPI/sharepoint/lists',
-			type: 'GET',
-			dataType: 'json',
-			success: function(data) {
-				if(handleLogout(data)) {
-					let $sel = $('#sp_list_title').empty();
-					$sel.append($('<option>').val('').text('-- select --'));
-					(data || []).forEach(function(title) {
-						$sel.append($('<option>').val(title).text(title));
-					});
-					if(selectedTitle) $sel.val(selectedTitle);
-					if(callback) callback();
-				}
-			},
-			error: function(xhr) {
-				if(xhr.readyState !== 0 && xhr.status !== 0 && xhr.status !== 401) {
-					console.log("Error loading SharePoint lists: " + xhr.responseText);
-				}
-				if(callback) callback();
-			}
-		});
-	}
-
-	function edit_sp_list(idx) {
-		document.getElementById('spListEditForm').reset();
-		let selectedTitle;
-		if(typeof idx !== 'undefined') {
-			let m = gSpListMaps[idx];
-			$('#sp_smap_name').val(m.smap_name);
-			$('#sp_refresh_minutes').val(m.refresh_minutes);
-			$('#sp_enabled').prop('checked', m.enabled);
-			gSpListEditId = m.id;
-			selectedTitle = m.list_title;
-		} else {
-			$('#sp_refresh_minutes').val(60);
-			$('#sp_enabled').prop('checked', true);
-			gSpListEditId = -1;
-		}
-		loadSpListTitles(selectedTitle);
-	}
-
-	function saveSpList() {
-		let m = {
-			id: gSpListEditId,
-			smap_name: $('#sp_smap_name').val().trim(),
-			list_title: $('#sp_list_title').val().trim(),
-			refresh_minutes: parseInt($('#sp_refresh_minutes').val(), 10) || 60,
-			enabled: $('#sp_enabled').prop('checked')
-		};
-		if(!m.smap_name || !m.list_title) {
-			return;
-		}
-		if(m.smap_name.includes(' ')) {
-			alert('Smap name must not contain spaces');
-			return;
-		}
-		let isNew = gSpListEditId < 0;
-		addHourglass();
-		$.ajax({
-			type: isNew ? 'POST' : 'PUT',
-			url: '/surveyKPI/sharepoint/listmaps' + (isNew ? '' : '/' + gSpListEditId),
-			contentType: 'application/json',
-			data: JSON.stringify(m),
-			success: function(data) {
-				removeHourglass();
-				if(handleLogout(data)) {
-					window.bsModalHide('#spListEditPopup');
-					getSpListMaps();
-				}
-			},
-			error: function(xhr) {
-				removeHourglass();
-				alert(localise.set["msg_err_save"] + " " + xhr.responseText);
-			}
-		});
-	}
-
-	function delete_sp_list(id) {
-		addHourglass();
-		$.ajax({
-			type: 'DELETE',
-			url: '/surveyKPI/sharepoint/listmaps/' + id,
-			success: function() {
-				removeHourglass();
-				getSpListMaps();
-			},
-			error: function(xhr) {
-				removeHourglass();
-				alert(localise.set["msg_err_del"] + " " + xhr.responseText);
-			}
-		});
-	}
-
-	function sync_sp_list(id) {
-		$('#sp_sync_msg').hide();
-		addHourglass();
-		$.ajax({
-			type: 'POST',
-			url: '/surveyKPI/sharepoint/listmaps/' + id + '/sync',
-			success: function(data) {
-				removeHourglass();
-				var count = '';
-				try {
-					var result = (typeof data === 'object') ? data : JSON.parse(data);
-					count = ' ' + result.count + ' ' + localise.set["c_records"];
-				} catch(e) {}
-				$('#sp_sync_msg')
-					.removeClass('alert-danger').addClass('alert-success')
-					.text(localise.set["c_success"] + count)
-					.show();
-				getSpListMaps();
-			},
-			error: function(xhr) {
-				removeHourglass();
-				$('#sp_sync_msg')
-					.removeClass('alert-success').addClass('alert-danger')
-					.text(xhr.responseText || localise.set["msg_err_sp_sync"])
-					.show();
-			}
-		});
-	}
 
 	/*
      * Upload a shared resource file

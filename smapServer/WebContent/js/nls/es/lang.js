@@ -1851,5 +1851,22 @@ define(
     "u_int_msg": "Conexiones de esta organización con otros sistemas. Los formularios usan el nombre para referirse a los datos de una interfaz, por lo que no se puede cambiar una vez en uso.",
     "u_int_add": "Añadir interfaz",
     "u_int_name_help": "Letras minúsculas y dígitos, empezando por una letra",
-    "u_int_in_use": "En uso"
+    "u_int_in_use": "En uso",
+    "u_int_data": "Datos de interfaz",
+    "u_int_data_msg": "Datos de referencia leídos de una interfaz y guardados como archivo CSV. Los formularios los usan por el nombre mostrado, nombre de la interfaz y luego nombre del recurso.",
+    "u_int_none": "No hay interfaces configuradas. Añada una en Configuración, Interfaces.",
+    "u_wfp_gateway": "Pasarela PMA",
+    "u_wfp_datalink": "Vínculos de datos",
+    "u_wfp_locations": "Ubicaciones",
+    "u_wfp_list": "Lista",
+    "u_wfp_list_help": "La lista de la respuesta a usar como filas",
+    "u_wfp_env": "Entorno",
+    "u_wfp_country": "País (ISO3)",
+    "u_wfp_country_id": "ID de país",
+    "u_wfp_agency": "Agencia",
+    "u_wfp_api_base": "URL base de la API",
+    "u_wfp_token_url": "URL del token",
+    "u_wfp_client_id": "ID de cliente",
+    "u_wfp_client_secret": "Secreto de cliente",
+    "u_wfp_scope": "Ámbito"
 });

@@ -2314,5 +2314,22 @@ define({
     "u_int_msg": "Connections from this organisation to other systems. Forms use the name to refer to the data an interface provides, so it cannot be changed once in use.",
     "u_int_add": "Add Interface",
     "u_int_name_help": "Lower case letters and digits, starting with a letter",
-    "u_int_in_use": "In use"
+    "u_int_in_use": "In use",
+    "u_int_data": "Interface Data",
+    "u_int_data_msg": "Reference data read from an interface and kept as a CSV file. Forms refer to it by the name shown, interface name then resource name.",
+    "u_int_none": "No interfaces set up. Add one in Settings, Interfaces.",
+    "u_wfp_gateway": "WFP Gateway",
+    "u_wfp_datalink": "Data links",
+    "u_wfp_locations": "Locations",
+    "u_wfp_list": "List",
+    "u_wfp_list_help": "The list within the response to use as rows",
+    "u_wfp_env": "Environment",
+    "u_wfp_country": "Country (ISO3)",
+    "u_wfp_country_id": "Country ID",
+    "u_wfp_agency": "Agency",
+    "u_wfp_api_base": "API base URL",
+    "u_wfp_token_url": "Token URL",
+    "u_wfp_client_id": "Client ID",
+    "u_wfp_client_secret": "Client secret",
+    "u_wfp_scope": "Scope"
 });

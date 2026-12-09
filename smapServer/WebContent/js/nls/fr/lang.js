@@ -2219,5 +2219,22 @@ define({
     "u_int_msg": "Connexions de cette organisation vers d'autres systèmes. Les formulaires utilisent le nom pour faire référence aux données d'une interface, il ne peut donc plus être modifié une fois utilisé.",
     "u_int_add": "Ajouter une interface",
     "u_int_name_help": "Lettres minuscules et chiffres, commençant par une lettre",
-    "u_int_in_use": "Utilisé"
+    "u_int_in_use": "Utilisé",
+    "u_int_data": "Données d'interface",
+    "u_int_data_msg": "Données de référence lues depuis une interface et conservées dans un fichier CSV. Les formulaires y font référence par le nom affiché, nom de l'interface puis nom de la ressource.",
+    "u_int_none": "Aucune interface configurée. Ajoutez-en une dans Paramètres, Interfaces.",
+    "u_wfp_gateway": "Passerelle PAM",
+    "u_wfp_datalink": "Liens de données",
+    "u_wfp_locations": "Lieux",
+    "u_wfp_list": "Liste",
+    "u_wfp_list_help": "La liste de la réponse à utiliser comme lignes",
+    "u_wfp_env": "Environnement",
+    "u_wfp_country": "Pays (ISO3)",
+    "u_wfp_country_id": "ID du pays",
+    "u_wfp_agency": "Agence",
+    "u_wfp_api_base": "URL de base de l'API",
+    "u_wfp_token_url": "URL du jeton",
+    "u_wfp_client_id": "ID client",
+    "u_wfp_client_secret": "Secret client",
+    "u_wfp_scope": "Portée"
 });

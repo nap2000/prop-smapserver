@@ -4323,29 +4323,30 @@ function getAccessibleSurveys($elem, includeNone, includeBlocked, groupsOnly, in
 }
 
 /*
- * Get all the csv files that a user can access
+ * The reference data this organisation reads from its interfaces (SharePoint, DHIS2, WFP)
+ * The option value is the file name a form uses, "{interface}_{name}"
  */
-function getAccessibleSpLists($elem, includeNone) {
+function getAccessibleIfResources($elem, includeNone) {
 	addHourglass();
 	$.ajax({
-		url: '/surveyKPI/sharepoint/listmaps',
+		url: '/surveyKPI/interfaces/resources',
 		dataType: 'json',
 		cache: false,
 		success: function(data) {
 			removeHourglass();
 			if(handleLogout(data)) {
-				globals.gSpListMaps = data;
+				globals.gIfResources = data || [];
 				var h = [], idx = -1;
 				if(includeNone) {
 					h[++idx] = '<option value="">';
-					h[++idx] = localise.set["c_none"];
+					h[++idx] = htmlEncode(localise.set["c_none"]);
 					h[++idx] = '</option>';
 				}
-				for(var i = 0; i < data.length; i++) {
+				for(var i = 0; i < globals.gIfResources.length; i++) {
 					h[++idx] = '<option value="';
-					h[++idx] = htmlEncode(data[i].smap_name);
+					h[++idx] = htmlEncode(globals.gIfResources[i].file_name);
 					h[++idx] = '">';
-					h[++idx] = htmlEncode(data[i].smap_name);
+					h[++idx] = htmlEncode(globals.gIfResources[i].file_name);
 					h[++idx] = '</option>';
 				}
 				$elem.empty().append(h.join(''));
@@ -4355,58 +4356,30 @@ function getAccessibleSpLists($elem, includeNone) {
 			removeHourglass();
 			if(handleLogout(xhr.responseText)) {
 				if(xhr.readyState == 0 || xhr.status == 0) { return; }
-				console.log("Error: Failed to get sharepoint list maps: " + err);
+				console.log("Error: Failed to get interface data: " + err);
 			}
 		}
 	});
 }
 
 /*
- * The DHIS2 reference data resources this organisation has set up
+ * True if a file name refers to interface reference data
  */
-function getAccessibleDhis2Resources($elem, includeNone) {
-	addHourglass();
-	$.ajax({
-		url: '/surveyKPI/dhis2/maps',
-		dataType: 'json',
-		cache: false,
-		success: function(data) {
-			removeHourglass();
-			if(handleLogout(data)) {
-				globals.gDhis2Maps = data;
-				var h = [], idx = -1;
-				if(includeNone) {
-					h[++idx] = '<option value="">';
-					h[++idx] = localise.set["c_none"];
-					h[++idx] = '</option>';
-				}
-				for(var i = 0; i < data.length; i++) {
-					h[++idx] = '<option value="';
-					h[++idx] = htmlEncode(data[i].smap_name);
-					h[++idx] = '">';
-					h[++idx] = htmlEncode(data[i].smap_name);
-					h[++idx] = '</option>';
-				}
-				$elem.empty().append(h.join(''));
-			}
-		},
-		error: function(xhr, textStatus, err) {
-			removeHourglass();
-			if(handleLogout(xhr.responseText)) {
-				if(xhr.readyState == 0 || xhr.status == 0) { return; }
-				console.log("Error: Failed to get DHIS2 resources: " + err);
-			}
-		}
-	});
+function isIfResource(fileName) {
+	if(!fileName || !globals.gIfResources) {
+		return false;
+	}
+	var name = fileName.endsWith('.csv') ? fileName.substring(0, fileName.length - 4) : fileName;
+	return globals.gIfResources.some(function(r) { return r.file_name === name; });
 }
 
 /*
- * The columns of a DHIS2 resource, read from the data already synchronised rather than from
- * DHIS2, so this works whether or not the instance is reachable at the time
+ * The columns of interface reference data, read from the data already synchronised rather than
+ * from the other system, so this works whether or not it is reachable at the time
  */
-function getColumnsInDhis2Resource($elem, $elem_multiple, smapName, includeNone, callback) {
-	var map = globals.gDhis2Maps ? globals.gDhis2Maps.find(function(m) { return m.smap_name === smapName; }) : null;
-	if(!map) {
+function getColumnsInIfResource($elem, $elem_multiple, fileName, includeNone, callback) {
+	var r = globals.gIfResources ? globals.gIfResources.find(function(m) { return m.file_name === fileName; }) : null;
+	if(!r) {
 		if($elem) $elem.empty();
 		if($elem_multiple) { $elem_multiple.empty(); $elem_multiple.multiselect('rebuild'); }
 		if(typeof callback === 'function') callback();
@@ -4414,7 +4387,7 @@ function getColumnsInDhis2Resource($elem, $elem_multiple, smapName, includeNone,
 	}
 	addHourglass();
 	$.ajax({
-		url: '/surveyKPI/dhis2/maps/' + map.id + '/data',
+		url: '/surveyKPI/interfaces/resources/' + encodeURIComponent(r.id) + '/data',
 		dataType: 'json',
 		cache: false,
 		success: function(data) {
@@ -4423,7 +4396,7 @@ function getColumnsInDhis2Resource($elem, $elem_multiple, smapName, includeNone,
 				var h = [], hm = [], idx = -1, idx_m = -1;
 				if(includeNone) {
 					h[++idx] = '<option value="">';
-					h[++idx] = localise.set["c_none"];
+					h[++idx] = htmlEncode(localise.set["c_none"]);
 					h[++idx] = '</option>';
 				}
 				((data && data.columns) || []).forEach(function(c) {
@@ -4446,55 +4419,8 @@ function getColumnsInDhis2Resource($elem, $elem_multiple, smapName, includeNone,
 			removeHourglass();
 			if(handleLogout(xhr.responseText)) {
 				if(xhr.readyState !== 0 && xhr.status !== 0 && xhr.status !== 401) {
-					console.log("Error loading DHIS2 resource columns: " + xhr.responseText);
+					console.log("Error loading interface data columns: " + xhr.responseText);
 				}
-			}
-		}
-	});
-}
-
-function getQuestionsInSpList($elem, $elem_multiple, smapName, includeNone, callback) {
-	var map = globals.gSpListMaps ? globals.gSpListMaps.find(function(m) { return m.smap_name === smapName; }) : null;
-	if(!map) {
-		if($elem) $elem.empty();
-		if($elem_multiple) { $elem_multiple.empty(); $elem_multiple.multiselect('rebuild'); }
-		if(typeof callback === 'function') callback();
-		return;
-	}
-	addHourglass();
-	$.ajax({
-		url: '/surveyKPI/sharepoint/lists/' + encodeURIComponent(map.list_title) + '/fields',
-		dataType: 'json',
-		cache: false,
-		success: function(data) {
-			removeHourglass();
-			if(handleLogout(data)) {
-				var h = [], hm = [], idx = -1, idx_m = -1;
-				if(includeNone) {
-					h[++idx] = '<option value="">';
-					h[++idx] = localise.set["c_none"];
-					h[++idx] = '</option>';
-				}
-				(data || []).forEach(function(f) {
-					hm[++idx_m] = h[++idx] = '<option value="';
-					hm[++idx_m] = h[++idx] = htmlEncode(f.internalName);
-					hm[++idx_m] = h[++idx] = '">';
-					hm[++idx_m] = h[++idx] = htmlEncode(f.displayName);
-					hm[++idx_m] = h[++idx] = '</option>';
-				});
-				if($elem) $elem.empty().append(h.join(''));
-				if($elem_multiple) {
-					$elem_multiple.empty().append(hm.join(''));
-					$elem_multiple.multiselect('deselectAll', false);
-					$elem_multiple.multiselect('rebuild');
-				}
-				if(typeof callback === 'function') callback();
-			}
-		},
-		error: function(xhr) {
-			removeHourglass();
-			if(xhr.readyState !== 0 && xhr.status !== 0 && xhr.status !== 401) {
-				console.log("Error loading SharePoint fields: " + xhr.responseText);
 			}
 		}
 	});
@@ -7879,8 +7805,8 @@ export {
 	removeHourglass,
 	getAccessibleSurveys,
 	getAccessibleCsvFiles,
-	getAccessibleSpLists,
-	getAccessibleDhis2Resources,
+	getAccessibleIfResources,
+	isIfResource,
 	saveCurrentGroupSurvey,
 	saveCurrentProject,
 	setInLocalStorage,
@@ -7949,8 +7875,7 @@ export {
 	addLanguageOptions,
 	getAvailableTimeZones,
 	getQuestionsInCsvFile,
-	getQuestionsInSpList,
-	getColumnsInDhis2Resource,
+	getColumnsInIfResource,
 	getQuestionsInSurvey,
 	isTextStorageType,
 	setLanguages,
