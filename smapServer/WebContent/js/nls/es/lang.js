@@ -1844,5 +1844,12 @@ define(
     "ops_case_closed": "Cerrado",
     "ops_case_open_state": "Abierta",
     "ops_case_fields": "Detalles del caso",
-    "ops_case_no_fields": "Sin datos"
+    "ops_case_no_fields": "Sin datos",
+
+    // interfaces (settings tab)
+    "u_interfaces": "Interfaces",
+    "u_int_msg": "Conexiones de esta organización con otros sistemas. Los formularios usan el nombre para referirse a los datos de una interfaz, por lo que no se puede cambiar una vez en uso.",
+    "u_int_add": "Añadir interfaz",
+    "u_int_name_help": "Letras minúsculas y dígitos, empezando por una letra",
+    "u_int_in_use": "En uso"
 });

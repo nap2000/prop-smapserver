@@ -1296,7 +1296,7 @@ $(function() {
 	function show_sp_headers(listTitle) {
 		addHourglass();
 		$.ajax({
-			url: '/surveyKPI/server/sharepoint/lists/' + encodeURIComponent(listTitle) + '/fields',
+			url: '/surveyKPI/sharepoint/lists/' + encodeURIComponent(listTitle) + '/fields',
 			dataType: 'json',
 			cache: false,
 			success: function(data) {

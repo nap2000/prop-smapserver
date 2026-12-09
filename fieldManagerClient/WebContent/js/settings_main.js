@@ -35,6 +35,8 @@ const moment = window.moment;
 		gSmsType,
 		gPanel,
 		gCssFile,
+		gInterfaces = [],
+		gInterfaceIdx = -1,
 		gCssOrgFile,
 		gCssModal,
 		gResetWebformPressed = false,
@@ -137,10 +139,10 @@ const moment = window.moment;
 			e.preventDefault();
 			panelChange($(this), 'email');
 		});
-		$('#dhis2Tab a').on('click',function (e) {
+		$('#interfacesTab a').on('click',function (e) {
 			e.preventDefault();
-			panelChange($(this), 'dhis2');
-			getDhis2Server();
+			panelChange($(this), 'interfaces');
+			getInterfaces();
 		});
 		$('#otherTab a').on('click',function (e) {
 			e.preventDefault();
@@ -191,7 +193,7 @@ const moment = window.moment;
 			}
 			addHourglass();
 			$.ajax({
-				url: "/surveyKPI/server/sharepoint/realm",
+				url: "/surveyKPI/interfaces/sharepoint/realm",
 				data: { url: url },
 				dataType: 'json',
 				cache: false,
@@ -201,7 +203,7 @@ const moment = window.moment;
 				},
 				error: function(xhr, textStatus, err) {
 					removeHourglass();
-					alert(localise.set["c_error"] + ": " + err);
+					alert(localise.set["c_error"] + ": " + (xhr.responseText || err));
 				}
 			});
 		});
@@ -334,15 +336,22 @@ const moment = window.moment;
 			});
 		});
 
-		$('#saveDhis2').click(function() {
-			saveDhis2Server();
+		// Interfaces
+		$('#addInterface').click(function() {
+			openInterface(-1);
 		});
-		$('#testDhis2').click(function() {
-			// Save first, so the button tests what is on screen rather than what was stored
-			saveDhis2Server(testDhis2Server);
+		$('#int_type').change(function() {
+			interfaceTypeChanged($(this).val());
 		});
-		$('#deleteDhis2').click(function() {
-			deleteDhis2Server();
+		$('#saveInterface').click(function() {
+			saveInterface();
+		});
+		$('#interface_body').on('click', '.int_edit', function() {
+			openInterface($(this).data('idx'));
+		}).on('click', '.int_test', function() {
+			testInterface(gInterfaces[$(this).data('idx')]);
+		}).on('click', '.int_delete', function() {
+			deleteInterface(gInterfaces[$(this).data('idx')]);
 		});
 
 		$('#saveOperationsSettings').click(function() {
@@ -960,17 +969,6 @@ const moment = window.moment;
 		$('#s_mcp_allow_access').prop('checked', data.mcp_allow_access);
 		gCssFile = data.css;
 
-		$('#sp_url').val(data.sharepoint_url);
-		$('#sp_client_id').val(data.sharepoint_client_id);
-		$('#sp_realm').val(data.sharepoint_realm);
-		$('#sp_cert_pem').val(data.sharepoint_cert_pem);
-		var authType = data.sharepoint_auth_type || 's2s';
-		$('#sp_auth_type').val(authType);
-		spAuthTypeChanged(authType);
-		$('#sp_domain').val(data.sharepoint_domain);
-		$('#sp_username').val(data.sharepoint_username);
-		$('#sp_password').val(data.sharepoint_password);
-
 		emailServerTypeChanged();
 	}
 
@@ -1015,15 +1013,7 @@ const moment = window.moment;
 				mcp_max_rows: $('#s_mcp_max_rows').val() || 0,
 				mcp_token_ttl: $('#s_mcp_token_ttl').val() || 3600,
 				mcp_allow_access: $('#s_mcp_allow_access').prop('checked'),
-				css: $('#cssSelect').val(),
-				sharepoint_url: $('#sp_url').val(),
-				sharepoint_client_id: $('#sp_client_id').val(),
-				sharepoint_realm: $('#sp_realm').val(),
-				sharepoint_cert_pem: $('#sp_cert_pem').val(),
-				sharepoint_auth_type: $('#sp_auth_type').val(),
-				sharepoint_username: $('#sp_username').val(),
-				sharepoint_password: $('#sp_password').val(),
-				sharepoint_domain: $('#sp_domain').val()
+				css: $('#cssSelect').val()
 			};
 
 		var serverString = JSON.stringify(server);
@@ -1476,30 +1466,21 @@ const moment = window.moment;
 	 * Get the Operations Monitor settings
 	 */
 	/*
-	 * DHIS2 connection.  One per organisation, a test instance belongs in its own organisation
+	 * Interfaces: the organisation's connections to other systems
+	 * Everything shown comes from the server or the user, so it is written with text() or encoded
 	 */
-	function getDhis2Server() {
+	function getInterfaces() {
 
 		addHourglass();
 		$.ajax({
-			url: "/surveyKPI/dhis2/server",
+			url: "/surveyKPI/interfaces",
 			dataType: 'json',
 			cache: false,
-			success: function(s) {
+			success: function(data) {
 				removeHourglass();
-				if(handleLogout(s)) {
-					$('#dh_label').val(s.label || '');
-					$('#dh_base_url').val(s.base_url || '');
-					$('#dh_api_version').val(s.api_version || '');
-					$('#dh_enabled').prop('checked', s.label ? s.enabled : true);
-					$('#dh_last_test').text(s.last_test_result
-						? s.last_test_result + (s.last_tested ? ' (' + s.last_tested + ')' : '')
-						: '-');
-
-					// The token is never sent to the browser.  Blank means keep the stored one
-					$('#dh_api_token').val('');
-					$('#dh_token_help').text(s.token_set ? localise.set["u_dh_token_help"] : '');
-					$('#dh_test_result').empty();
+				if(handleLogout(data)) {
+					gInterfaces = data || [];
+					showInterfaces();
 				}
 			},
 			error: function(xhr, textStatus, err) {
@@ -1515,93 +1496,188 @@ const moment = window.moment;
 		});
 	}
 
-	function saveDhis2Server(callback) {
+	function showInterfaces() {
+		var $body = $('#interface_body').empty();
+		for(var i = 0; i < gInterfaces.length; i++) {
+			var item = gInterfaces[i];
+			var $tr = $('<tr>').appendTo($body);
+			$('<td>').text(item.name).appendTo($tr);
+			$('<td>').text(interfaceTypeName(item.type)).appendTo($tr);
+			$('<td>').text(item.enabled ? localise.set["c_yes"] : localise.set["c_no"]).appendTo($tr);
+			$('<td>').text(item.last_test_result
+				? item.last_test_result + (item.last_tested ? ' (' + item.last_tested + ')' : '')
+				: '-').appendTo($tr);
+			var $td = $('<td class="text-end text-nowrap">').appendTo($tr);
+			$('<button type="button" class="btn btn-sm btn-secondary int_test me-1">')
+				.attr('data-idx', i).text(localise.set["c_test"]).appendTo($td);
+			$('<button type="button" class="btn btn-sm btn-info int_edit me-1">')
+				.attr('data-idx', i).text(localise.set["c_edit"]).appendTo($td);
+			var $del = $('<button type="button" class="btn btn-sm btn-danger int_delete">')
+				.attr('data-idx', i).text(localise.set["c_delete"]).appendTo($td);
+			if(item.in_use) {
+				$del.prop('disabled', true).attr('title', localise.set["u_int_in_use"]);
+			}
+		}
+	}
 
-		var s = {
-			label: $('#dh_label').val().trim(),
-			base_url: $('#dh_base_url').val().trim(),
-			api_version: $('#dh_api_version').val().trim(),
-			enabled: $('#dh_enabled').prop('checked')
+	function interfaceTypeName(type) {
+		if(type === 'sharepoint') {
+			return localise.set["u_sharepoint"];
+		} else if(type === 'dhis2') {
+			return localise.set["c_dhis2"];
+		}
+		return type;
+	}
+
+	function interfaceTypeChanged(type) {
+		$('.int_fields').hide();
+		$('.int_' + type).show();
+	}
+
+	/*
+	 * Open the editor.  idx -1 for a new interface
+	 */
+	function openInterface(idx) {
+		var item = idx >= 0 ? gInterfaces[idx] : {type: 'sharepoint', name: '', enabled: true, config: {}, secrets: {}};
+		var c = item.config || {};
+		var sec = item.secrets || {};
+
+		gInterfaceIdx = idx;
+		$('#int_popup_alert').hide();
+		$('#int_type').val(item.type).prop('disabled', idx >= 0);
+		$('#int_name').val(item.name).prop('disabled', !!item.in_use);
+		$('#int_enabled').prop('checked', item.enabled);
+
+		$('#sp_url').val(c.url || '');
+		var authType = c.auth_type || 's2s';
+		$('#sp_auth_type').val(authType);
+		spAuthTypeChanged(authType);
+		$('#sp_client_id').val(c.client_id || '');
+		$('#sp_realm').val(c.realm || '');
+		$('#sp_domain').val(c.domain || '');
+		$('#sp_username').val(c.username || '');
+		$('#sp_cert_pem').val(sec.cert_pem || '');		// A placeholder when one is stored
+		$('#sp_password').val(sec.password || '');
+
+		$('#dh_base_url').val(c.base_url || '');
+		$('#dh_api_version').val(c.api_version || '');
+		$('#dh_api_token').val(sec.api_token || '');
+
+		interfaceTypeChanged(item.type);
+		window.bsModalShow('#interfacePopup');
+	}
+
+	function saveInterface() {
+
+		var type = $('#int_type').val();
+		var item = {
+			type: type,
+			name: $('#int_name').val().trim(),
+			enabled: $('#int_enabled').prop('checked'),
+			config: {},
+			secrets: {}
 		};
-
-		// Only send the token when one has been typed, otherwise the stored one is kept
-		var token = $('#dh_api_token').val();
-		if(token && token.trim().length > 0) {
-			s.api_token = token.trim();
+		if(type === 'sharepoint') {
+			item.config = {
+				url: $('#sp_url').val().trim(),
+				auth_type: $('#sp_auth_type').val(),
+				client_id: $('#sp_client_id').val().trim(),
+				realm: $('#sp_realm').val().trim(),
+				domain: $('#sp_domain').val().trim(),
+				username: $('#sp_username').val().trim()
+			};
+			item.secrets = {
+				cert_pem: $('#sp_cert_pem').val(),
+				password: $('#sp_password').val()
+			};
+		} else if(type === 'dhis2') {
+			item.config = {
+				base_url: $('#dh_base_url').val().trim(),
+				api_version: $('#dh_api_version').val().trim()
+			};
+			item.secrets = {
+				api_token: $('#dh_api_token').val().trim()
+			};
 		}
 
-		$('.org_alert').hide();
+		var existing = gInterfaceIdx >= 0 ? gInterfaces[gInterfaceIdx] : undefined;
+		$('#int_popup_alert').hide();
 		addHourglass();
 		$.ajax({
-			type: 'PUT',
-			url: "/surveyKPI/dhis2/server",
+			type: existing ? 'PUT' : 'POST',
+			url: "/surveyKPI/interfaces" + (existing ? '/' + encodeURIComponent(existing.id) : ''),
 			contentType: 'application/json',
-			data: JSON.stringify(s),
+			data: JSON.stringify(item),
 			success: function(data) {
 				removeHourglass();
 				if(handleLogout(data)) {
-					$('#dh_api_token').val('');
-					$('.org_alert').show().removeClass('alert-danger').addClass('alert-success')
-						.html(localise.set["msg_upd"]);
-					getDhis2Server();
-					if(callback) {
-						callback();
-					}
+					window.bsModalHide('#interfacePopup');
+					getInterfaces();
 				}
 			},
 			error: function(xhr) {
 				removeHourglass();
 				if(handleLogout(xhr.responseText)) {
-					$('.org_alert').show().removeClass('alert-success').addClass('alert-danger')
-						.html(localise.set["msg_err_upd"] + htmlEncode(xhr.responseText));
+					$('#int_popup_alert').text(localise.set["msg_err_upd"] + (xhr.responseText || '')).show();
 				}
 			}
 		});
 	}
 
-	function deleteDhis2Server() {
+	function deleteInterface(item) {
+		if(!item || !confirm(localise.set["msg_confirm_del"] + ' ' + item.name + '?')) {
+			return;
+		}
 		$('.org_alert').hide();
 		addHourglass();
 		$.ajax({
 			type: 'DELETE',
-			url: "/surveyKPI/dhis2/server",
+			url: "/surveyKPI/interfaces/" + encodeURIComponent(item.id),
 			success: function(data) {
 				removeHourglass();
 				if(handleLogout(data)) {
-					$('.org_alert').show().removeClass('alert-danger').addClass('alert-success')
-						.html(localise.set["c_deleted"]);
-					getDhis2Server();
+					getInterfaces();
 				}
 			},
 			error: function(xhr) {
 				removeHourglass();
 				if(handleLogout(xhr.responseText)) {
 					$('.org_alert').show().removeClass('alert-success').addClass('alert-danger')
-						.html(localise.set["msg_err_del"] + htmlEncode(xhr.responseText));
+						.text(localise.set["msg_err_del"] + (xhr.responseText || ''));
 				}
 			}
 		});
 	}
 
-	function testDhis2Server() {
-		$('#dh_test_result').empty();
+	function testInterface(item) {
+		if(!item) {
+			return;
+		}
+		$('#int_test_result').empty();
 		addHourglass();
 		$.ajax({
 			type: 'POST',
-			url: "/surveyKPI/dhis2/server/test",
+			url: "/surveyKPI/interfaces/" + encodeURIComponent(item.id) + "/test",
 			dataType: 'json',
 			success: function(t) {
 				removeHourglass();
 				if(handleLogout(t)) {
-					showDhis2TestResult(t);
-					getDhis2Server();		// The result is stored against the connection
+					var $out = $('#int_test_result');
+					$('<h6>').text(item.name).appendTo($out);
+					if(t.dhis2) {
+						showDhis2TestResult(t.dhis2);
+					} else {
+						$('<div class="alert">').addClass(t.ok ? 'alert-success' : 'alert-danger')
+							.text(t.summary || '').appendTo($out);
+					}
+					getInterfaces();		// The result is stored against the interface
 				}
 			},
 			error: function(xhr) {
 				removeHourglass();
 				if(handleLogout(xhr.responseText)) {
-					$('#dh_test_result').html('<div class="alert alert-danger"></div>');
-					$('#dh_test_result div').text(xhr.responseText || localise.set["msg_err_dh_test"]);
+					$('<div class="alert alert-danger">').text(xhr.responseText || localise.set["msg_err_dh_test"])
+						.appendTo($('#int_test_result'));
 				}
 			}
 		});
@@ -1613,7 +1689,7 @@ const moment = window.moment;
 	 */
 	function showDhis2TestResult(t) {
 
-		var $out = $('#dh_test_result').empty();
+		var $out = $('#int_test_result');
 
 		if(!t.reachable) {
 			$('<div class="alert alert-danger">').text(

@@ -1961,7 +1961,7 @@ function fetchSpLists() {
 
 function fetchSpColumns(listTitle) {
 	if (!listTitle) return Promise.resolve([]);
-	return fetch("/surveyKPI/server/sharepoint/lists/" + encodeURIComponent(listTitle) + "/fields",
+	return fetch("/surveyKPI/sharepoint/lists/" + encodeURIComponent(listTitle) + "/fields",
 		{ credentials: "include" })
 		.then(function(r) { return r.ok ? r.json() : []; })
 		.then(function(d) { gSpColumns = Array.isArray(d) ? d : []; return gSpColumns; });

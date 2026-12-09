@@ -4463,7 +4463,7 @@ function getQuestionsInSpList($elem, $elem_multiple, smapName, includeNone, call
 	}
 	addHourglass();
 	$.ajax({
-		url: '/surveyKPI/server/sharepoint/lists/' + encodeURIComponent(map.list_title) + '/fields',
+		url: '/surveyKPI/sharepoint/lists/' + encodeURIComponent(map.list_title) + '/fields',
 		dataType: 'json',
 		cache: false,
 		success: function(data) {
@@ -6180,7 +6180,7 @@ function saveReference() {
 function loadSpColumns(listTitle, callback) {
 	addHourglass();
 	$.ajax({
-		url: "/surveyKPI/server/sharepoint/lists/" + encodeURIComponent(listTitle) + "/fields",
+		url: "/surveyKPI/sharepoint/lists/" + encodeURIComponent(listTitle) + "/fields",
 		dataType: 'json',
 		cache: false,
 		success: function(data) {

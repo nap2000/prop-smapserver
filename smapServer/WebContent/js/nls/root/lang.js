@@ -2307,5 +2307,12 @@ define({
     "cbk_freq_denied": "Frequencies need permission to view data",
     "cbk_freq_hidden": "hidden",
     "cbk_freq_counted": "Counted",
-    "cbk_freq_no_median": "The median is not shown for more than 1,000,000 records."
+    "cbk_freq_no_median": "The median is not shown for more than 1,000,000 records.",
+
+    // interfaces (settings tab)
+    "u_interfaces": "Interfaces",
+    "u_int_msg": "Connections from this organisation to other systems. Forms use the name to refer to the data an interface provides, so it cannot be changed once in use.",
+    "u_int_add": "Add Interface",
+    "u_int_name_help": "Lower case letters and digits, starting with a letter",
+    "u_int_in_use": "In use"
 });

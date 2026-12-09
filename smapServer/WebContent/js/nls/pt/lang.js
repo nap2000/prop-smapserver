@@ -2211,5 +2211,12 @@ define({
     "cbk_freq_denied": "As frequências requerem permissão para ver dados",
     "cbk_freq_hidden": "oculto",
     "cbk_freq_counted": "Contado em",
-    "cbk_freq_no_median": "A mediana não é mostrada para mais de 1 000 000 de registos."
+    "cbk_freq_no_median": "A mediana não é mostrada para mais de 1 000 000 de registos.",
+
+    // interfaces (settings tab)
+    "u_interfaces": "Interfaces",
+    "u_int_msg": "Ligações desta organização a outros sistemas. Os formulários usam o nome para se referir aos dados de uma interface, por isso não pode ser alterado depois de usado.",
+    "u_int_add": "Adicionar interface",
+    "u_int_name_help": "Letras minúsculas e dígitos, começando por uma letra",
+    "u_int_in_use": "Em uso"
 });

@@ -106,7 +106,7 @@
 				<li id="deviceTab" class="nav-item"><a href="#" class="nav-link lang" data-lang="u_det_o_ft"></a></li>
 				<li id="webformTab" class="nav-item"><a href="#" class="nav-link lang" data-lang="u_det_o_wf"></a></li>
 				<li id="emailTab" class="nav-item"><a href="#" class="nav-link lang" data-lang="u_det_o_email"></a></li>
-				<li id="dhis2Tab" class="nav-item"><a href="#" class="nav-link lang" data-lang="c_dhis2"></a></li>
+				<li id="interfacesTab" class="nav-item restrict_role admin_role"><a href="#" class="nav-link lang" data-lang="u_interfaces"></a></li>
 				<li id="otherTab" class="nav-item"><a href="#" class="nav-link lang" data-lang="u_det_o_other"></a></li>
 				<li id="operationsTab" class="nav-item restrict_role admin_role"><a href="#" class="nav-link lang" data-lang="ops_settings_tab"></a></li>
 				<li id="sensitiveTab" class="nav-item restrict_role security_role"><a href="#" class="nav-link lang" data-lang="u_sens_data"></a></li>
@@ -890,71 +890,6 @@
 							</div>
 
 							<div class="card mb-3">
-								<div class="card-header lang" data-lang="u_sharepoint"></div>
-								<div class="card-body">
-									<div class="form-group row">
-										<label for="sp_url" data-lang="u_sp_url" class="lang col-sm-4 control-label"></label>
-										<div class="col-sm-6">
-											<input type="text" id="sp_url" class="form-control" placeholder="http://sharepoint.example.org">
-										</div>
-									</div>
-									<div class="form-group row mt-2">
-										<label for="sp_auth_type" data-lang="u_sp_auth_type" class="lang col-sm-4 control-label"></label>
-										<div class="col-sm-6">
-											<select id="sp_auth_type" class="form-select">
-												<option value="s2s" class="lang" data-lang="u_sp_auth_s2s">S2S High-Trust (on-premises)</option>
-												<option value="ntlm" class="lang" data-lang="u_sp_auth_ntlm">Windows (NTLM)</option>
-											</select>
-										</div>
-									</div>
-									<!-- S2S fields -->
-									<div id="sp_s2s_fields">
-										<div class="form-group row mt-2">
-											<label for="sp_client_id" data-lang="u_sp_client_id" class="lang col-sm-4 control-label"></label>
-											<div class="col-sm-6">
-												<input type="text" id="sp_client_id" class="form-control" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
-											</div>
-										</div>
-										<div class="form-group row mt-2">
-											<label for="sp_realm" data-lang="u_sp_realm" class="lang col-sm-4 control-label"></label>
-											<div class="col-sm-6 d-flex gap-2">
-												<input type="text" id="sp_realm" class="form-control" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
-												<button type="button" id="discoverRealm" class="btn btn-secondary lang" data-lang="u_sp_discover"></button>
-											</div>
-										</div>
-										<div class="form-group row mt-2">
-											<label for="sp_cert_pem" data-lang="u_sp_cert_pem" class="lang col-sm-4 control-label"></label>
-											<div class="col-sm-6">
-												<textarea id="sp_cert_pem" class="form-control" rows="6"
-													data-lang-ph="u_sp_cert_pem_ph" placeholder="Paste PKCS8 private key here"></textarea>
-											</div>
-										</div>
-									</div>
-									<!-- NTLM fields -->
-									<div id="sp_ntlm_fields" style="display:none;">
-										<div class="form-group row mt-2">
-											<label for="sp_domain" data-lang="u_sp_domain" class="lang col-sm-4 control-label"></label>
-											<div class="col-sm-6">
-												<input type="text" id="sp_domain" class="form-control" placeholder="DOMAIN">
-											</div>
-										</div>
-										<div class="form-group row mt-2">
-											<label for="sp_username" data-lang="u_sp_username" class="lang col-sm-4 control-label"></label>
-											<div class="col-sm-6">
-												<input type="text" id="sp_username" class="form-control" autocomplete="off">
-											</div>
-										</div>
-										<div class="form-group row mt-2">
-											<label for="sp_password" data-lang="u_sp_password" class="lang col-sm-4 control-label"></label>
-											<div class="col-sm-6">
-												<input type="password" id="sp_password" class="form-control" autocomplete="new-password">
-											</div>
-										</div>
-									</div>
-								</div>
-							</div>
-
-							<div class="card mb-3">
 								<div class="card-header lang" data-lang="c_style"></div>
 								<div class="card-body">
 									<p class="lang" data-lang="u_css_info"></p>
@@ -1123,70 +1058,27 @@
 					</div>
 				</div>
 
-				<!-- The panel for setting organisation email settings -->
-				<div id="dhis2Panel" style="display:none;" class="usertab mt-4">
+				<!-- Interfaces: the organisation's connections to other systems -->
+				<div id="interfacesPanel" style="display:none;" class="usertab mt-4">
 
-					<p class="lang" data-lang="u_dh_msg"></p>
+					<p class="lang" data-lang="u_int_msg"></p>
 					<div class="container">
-						<form id="dhis2_form">
-
-							<div class="form-group row">
-								<label for="dh_label" data-lang="u_dh_name" class="lang col-sm-4 control-label"></label>
-								<div class="col-sm-6">
-									<input class="form-control" type="text" id="dh_label" maxlength="64">
-								</div>
-							</div>
-
-							<div class="form-group row">
-								<label for="dh_base_url" data-lang="u_dh_url" class="lang col-sm-4 control-label"></label>
-								<div class="col-sm-6">
-									<input class="form-control" type="url" id="dh_base_url" placeholder="https://dhis2.example.org">
-								</div>
-							</div>
-
-							<div class="form-group row">
-								<label for="dh_api_token" data-lang="u_dh_token" class="lang col-sm-4 control-label"></label>
-								<div class="col-sm-6">
-									<input class="form-control" type="password" id="dh_api_token" autocomplete="new-password">
-									<small id="dh_token_help" class="form-text text-muted"></small>
-								</div>
-							</div>
-
-							<div class="form-group row">
-								<label for="dh_api_version" data-lang="u_dh_version" class="lang col-sm-4 control-label"></label>
-								<div class="col-sm-6">
-									<input class="form-control" type="text" id="dh_api_version" maxlength="8" placeholder="42">
-									<small class="form-text text-muted lang" data-lang="u_dh_version_help"></small>
-								</div>
-							</div>
-
-							<div class="form-group row">
-								<label for="dh_enabled" data-lang="c_enabled" class="lang col-sm-4 control-label"></label>
-								<div class="col-sm-6">
-									<input type="checkbox" id="dh_enabled" checked>
-								</div>
-							</div>
-
-							<div class="form-group row">
-								<label data-lang="u_dh_last_test" class="lang col-sm-4 control-label"></label>
-								<div class="col-sm-6">
-									<span id="dh_last_test" class="form-text"></span>
-								</div>
-							</div>
-
-							<div class="form-group row">
-								<div class="col-sm-4"></div>
-								<div class="col-sm-6">
-									<button id="saveDhis2" type="button" class="btn btn-primary lang" data-lang="c_save"></button>
-									<button id="testDhis2" type="button" class="btn btn-secondary lang" data-lang="u_dh_test_now"></button>
-									<button id="deleteDhis2" type="button" class="btn btn-danger float-end lang" data-lang="c_delete"></button>
-								</div>
-							</div>
-
-							<div id="dh_test_result" class="mt-3"></div>
-
-						</form>
-
+						<button type="button" id="addInterface" class="btn btn-success mb-2 lang" data-lang="u_int_add"></button>
+						<div class="table-responsive">
+							<table class="table table-striped" id="interface_table">
+								<thead>
+									<tr>
+										<th class="lang" data-lang="c_name"></th>
+										<th class="lang" data-lang="c_type"></th>
+										<th class="lang" data-lang="c_enabled"></th>
+										<th class="lang" data-lang="u_dh_last_test"></th>
+										<th></th>
+									</tr>
+								</thead>
+								<tbody id="interface_body"></tbody>
+							</table>
+						</div>
+						<div id="int_test_result" class="mt-3"></div>
 						<div class="org_alert alert alert-success mt-3" role="alert" style="display:none;"></div>
 					</div>
 				</div>
@@ -1338,6 +1230,132 @@
 
 
 <!-- Modal to allow the user to upload a css file for the server -->
+<div id="interfacePopup" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="interfaceLabel" aria-hidden="true" data-bs-backdrop="static">
+	<div class="modal-dialog modal-lg" role="document">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title lang" id="interfaceLabel" data-lang="u_interfaces"></h5>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+			</div>
+			<div class="modal-body">
+				<form id="interface_form" onsubmit="return false;">
+					<div class="form-group row">
+						<label for="int_type" data-lang="c_type" class="lang col-sm-4 control-label"></label>
+						<div class="col-sm-6">
+							<select id="int_type" class="form-select">
+								<option value="sharepoint" class="lang" data-lang="u_sharepoint"></option>
+								<option value="dhis2" class="lang" data-lang="c_dhis2"></option>
+							</select>
+						</div>
+					</div>
+					<div class="form-group row mt-2">
+						<label for="int_name" data-lang="c_name" class="lang col-sm-4 control-label"></label>
+						<div class="col-sm-6">
+							<input type="text" id="int_name" class="form-control" maxlength="30" autocomplete="off">
+							<small id="int_name_help" class="form-text text-muted lang" data-lang="u_int_name_help"></small>
+						</div>
+					</div>
+					<div class="form-group row mt-2">
+						<label for="int_enabled" data-lang="c_enabled" class="lang col-sm-4 control-label"></label>
+						<div class="col-sm-6">
+							<input type="checkbox" id="int_enabled" checked>
+						</div>
+					</div>
+
+					<!-- SharePoint -->
+					<div class="int_fields int_sharepoint mt-2">
+						<div class="form-group row">
+							<label for="sp_url" data-lang="u_sp_url" class="lang col-sm-4 control-label"></label>
+							<div class="col-sm-6">
+								<input type="text" id="sp_url" class="form-control" placeholder="http://sharepoint.example.org">
+							</div>
+						</div>
+						<div class="form-group row mt-2">
+							<label for="sp_auth_type" data-lang="u_sp_auth_type" class="lang col-sm-4 control-label"></label>
+							<div class="col-sm-6">
+								<select id="sp_auth_type" class="form-select">
+									<option value="s2s" class="lang" data-lang="u_sp_auth_s2s">S2S High-Trust (on-premises)</option>
+									<option value="ntlm" class="lang" data-lang="u_sp_auth_ntlm">Windows (NTLM)</option>
+								</select>
+							</div>
+						</div>
+						<div id="sp_s2s_fields">
+							<div class="form-group row mt-2">
+								<label for="sp_client_id" data-lang="u_sp_client_id" class="lang col-sm-4 control-label"></label>
+								<div class="col-sm-6">
+									<input type="text" id="sp_client_id" class="form-control" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+								</div>
+							</div>
+							<div class="form-group row mt-2">
+								<label for="sp_realm" data-lang="u_sp_realm" class="lang col-sm-4 control-label"></label>
+								<div class="col-sm-6 d-flex gap-2">
+									<input type="text" id="sp_realm" class="form-control" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+									<button type="button" id="discoverRealm" class="btn btn-secondary lang" data-lang="u_sp_discover"></button>
+								</div>
+							</div>
+							<div class="form-group row mt-2">
+								<label for="sp_cert_pem" data-lang="u_sp_cert_pem" class="lang col-sm-4 control-label"></label>
+								<div class="col-sm-6">
+									<textarea id="sp_cert_pem" class="form-control" rows="6"
+										data-lang-ph="u_sp_cert_pem_ph" placeholder="Paste PKCS8 private key here"></textarea>
+								</div>
+							</div>
+						</div>
+						<div id="sp_ntlm_fields" style="display:none;">
+							<div class="form-group row mt-2">
+								<label for="sp_domain" data-lang="u_sp_domain" class="lang col-sm-4 control-label"></label>
+								<div class="col-sm-6">
+									<input type="text" id="sp_domain" class="form-control" placeholder="DOMAIN">
+								</div>
+							</div>
+							<div class="form-group row mt-2">
+								<label for="sp_username" data-lang="u_sp_username" class="lang col-sm-4 control-label"></label>
+								<div class="col-sm-6">
+									<input type="text" id="sp_username" class="form-control" autocomplete="off">
+								</div>
+							</div>
+							<div class="form-group row mt-2">
+								<label for="sp_password" data-lang="u_sp_password" class="lang col-sm-4 control-label"></label>
+								<div class="col-sm-6">
+									<input type="password" id="sp_password" class="form-control" autocomplete="new-password">
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<!-- DHIS2 -->
+					<div class="int_fields int_dhis2 mt-2" style="display:none;">
+						<div class="form-group row">
+							<label for="dh_base_url" data-lang="u_dh_url" class="lang col-sm-4 control-label"></label>
+							<div class="col-sm-6">
+								<input class="form-control" type="url" id="dh_base_url" placeholder="https://dhis2.example.org">
+							</div>
+						</div>
+						<div class="form-group row mt-2">
+							<label for="dh_api_token" data-lang="u_dh_token" class="lang col-sm-4 control-label"></label>
+							<div class="col-sm-6">
+								<input class="form-control" type="password" id="dh_api_token" autocomplete="new-password">
+							</div>
+						</div>
+						<div class="form-group row mt-2">
+							<label for="dh_api_version" data-lang="u_dh_version" class="lang col-sm-4 control-label"></label>
+							<div class="col-sm-6">
+								<input class="form-control" type="text" id="dh_api_version" maxlength="8" placeholder="42">
+								<small class="form-text text-muted lang" data-lang="u_dh_version_help"></small>
+							</div>
+						</div>
+					</div>
+				</form>
+				<div id="int_popup_alert" class="alert alert-danger mt-3" role="alert" style="display:none;"></div>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary lang" data-bs-dismiss="modal" data-lang="c_cancel"></button>
+				<button type="button" id="saveInterface" class="btn btn-primary lang" data-lang="c_save"></button>
+			</div>
+		</div>
+	</div>
+</div>
+
 <div id="upload_css_popup" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="uploadCssLabel" aria-hidden="true">
 	<div class="modal-dialog modal-lg">
 		<div class="modal-content">
