@@ -71,7 +71,8 @@ const TYPE_COLOURS = {
 	case_reopened:    "#d39e00",
 	email:            "#e74c3c",
 	sms:              "#c0392b",
-	sharepoint_list:  "#0078d4"
+	sharepoint_list:  "#0078d4",
+	"interface":      "#0b7a75"
 };
 
 // Palette for dynamic dimensions (project, bundle)
@@ -95,7 +96,8 @@ const TYPE_ICONS = {
 	email:           "fas fa-envelope",
 	sms:             "fas fa-comment-alt",
 	decision:        "fas fa-filter",
-	sharepoint_list: "fas fa-table"
+	sharepoint_list: "fas fa-table",
+	"interface":     "fas fa-exchange-alt"
 };
 
 // Types that get an edit button on their card
@@ -118,7 +120,8 @@ function typeLabel(type) {
 		email:    l["c_email"],
 		sms:      l["c_sms"],
 		decision:        l["c_decision"],
-		sharepoint_list: l["c_sharepoint_list"]
+		sharepoint_list: l["c_sharepoint_list"],
+		"interface":     l["c_interface"]
 	};
 	return labels[type] || type;
 }

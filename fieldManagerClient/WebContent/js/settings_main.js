@@ -1573,6 +1573,7 @@ const moment = window.moment;
 		$('#wfp_token_url').val(c.token_url || '');
 		$('#wfp_client_id').val(c.client_id || '');
 		$('#wfp_scope').val(c.scope || '');
+		$('#wfp_event_url').val(c.event_url || '');
 		$('#wfp_client_secret').val(sec.client_secret || '');
 
 		interfaceTypeChanged(item.type);
@@ -1619,7 +1620,8 @@ const moment = window.moment;
 				api_base: $('#wfp_api_base').val().trim(),
 				token_url: $('#wfp_token_url').val().trim(),
 				client_id: $('#wfp_client_id').val().trim(),
-				scope: $('#wfp_scope').val().trim()
+				scope: $('#wfp_scope').val().trim(),
+				event_url: $('#wfp_event_url').val().trim()
 			};
 			item.secrets = {
 				client_secret: $('#wfp_client_secret').val()

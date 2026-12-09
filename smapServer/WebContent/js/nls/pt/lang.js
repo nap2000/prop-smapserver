@@ -2235,5 +2235,21 @@ define({
     "u_wfp_token_url": "URL do token",
     "u_wfp_client_id": "ID do cliente",
     "u_wfp_client_secret": "Segredo do cliente",
-    "u_wfp_scope": "Escopo"
+    "u_wfp_scope": "Escopo",
+    "c_interface": "Interface",
+    "c_text": "Texto",
+    "c_number": "Número",
+    "c_boolean": "Verdadeiro / Falso",
+    "u_wfp_target_agency": "Agência de destino",
+    "u_wfp_target_agency_help": "Código da agência para a qual os eventos são enviados, por exemplo wfp",
+    "u_int_field_map": "Mapeamento de campos",
+    "u_int_external": "Campo externo",
+    "u_int_direction": "Direção",
+    "u_int_values": "Valores",
+    "u_int_values_help": "Valores: valor Smap=valor externo, separados por vírgulas. As direções receber e ambas são aplicadas ao receber, ainda não são enviadas.",
+    "u_int_dir_out": "Enviar",
+    "u_int_dir_in": "Receber",
+    "u_int_dir_both": "Enviar e receber",
+    "u_wfp_event_url": "URL de eventos",
+    "u_wfp_event_url_help": "Deixe vazio para usar a URL do ambiente"
 });

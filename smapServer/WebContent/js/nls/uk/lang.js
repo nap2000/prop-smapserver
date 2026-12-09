@@ -2235,5 +2235,21 @@ define({
     "u_wfp_token_url": "URL токена",
     "u_wfp_client_id": "ID клієнта",
     "u_wfp_client_secret": "Секрет клієнта",
-    "u_wfp_scope": "Область"
+    "u_wfp_scope": "Область",
+    "c_interface": "Інтерфейс",
+    "c_text": "Текст",
+    "c_number": "Число",
+    "c_boolean": "Так / Ні",
+    "u_wfp_target_agency": "Агенція-отримувач",
+    "u_wfp_target_agency_help": "Код агенції, якій надсилаються події, наприклад wfp",
+    "u_int_field_map": "Відповідність полів",
+    "u_int_external": "Зовнішнє поле",
+    "u_int_direction": "Напрямок",
+    "u_int_values": "Значення",
+    "u_int_values_help": "Значення: значення Smap=зовнішнє значення, через кому. Напрямки отримання та обидва застосовуються при отриманні, ще не надсилаються.",
+    "u_int_dir_out": "Надсилати",
+    "u_int_dir_in": "Отримувати",
+    "u_int_dir_both": "Надсилати й отримувати",
+    "u_wfp_event_url": "URL подій",
+    "u_wfp_event_url_help": "Залиште порожнім, щоб використати URL середовища"
 });

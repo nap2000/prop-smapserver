@@ -2237,5 +2237,21 @@ define({
     "u_wfp_token_url": "टोकन URL",
     "u_wfp_client_id": "क्लाइंट ID",
     "u_wfp_client_secret": "क्लाइंट सीक्रेट",
-    "u_wfp_scope": "स्कोप"
+    "u_wfp_scope": "स्कोप",
+    "c_interface": "इंटरफ़ेस",
+    "c_text": "पाठ",
+    "c_number": "संख्या",
+    "c_boolean": "सही / गलत",
+    "u_wfp_target_agency": "लक्षित एजेंसी",
+    "u_wfp_target_agency_help": "उस एजेंसी का कोड जिसे इवेंट भेजे जाते हैं, उदाहरण wfp",
+    "u_int_field_map": "फ़ील्ड मैपिंग",
+    "u_int_external": "बाहरी फ़ील्ड",
+    "u_int_direction": "दिशा",
+    "u_int_values": "मान",
+    "u_int_values_help": "मान: Smap मान=बाहरी मान, अल्पविराम से अलग। प्राप्त और दोनों दिशाएँ प्राप्त करते समय लागू होती हैं, अभी भेजी नहीं जातीं।",
+    "u_int_dir_out": "भेजें",
+    "u_int_dir_in": "प्राप्त करें",
+    "u_int_dir_both": "भेजें और प्राप्त करें",
+    "u_wfp_event_url": "इवेंट URL",
+    "u_wfp_event_url_help": "परिवेश का URL उपयोग करने के लिए खाली छोड़ें"
 });

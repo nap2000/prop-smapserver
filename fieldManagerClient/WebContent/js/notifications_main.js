@@ -22,7 +22,7 @@ along with SMAP.  If not, see <http://www.gnu.org/licenses/>.
 
 "use strict";
 
-import { warnRoleNeedsMultipleAssignees, addHourglass, bundleSelectChanged, checkLoggedIn, edit_notification, getEligibleUsers, getLoggedInUser, getNotificationTypes, handleLogout, htmlEncode, loadSurveys, makeSearchableSelect, populateTaskGroupList, removeHourglass, saveCurrentProject, saveDocument, saveEmail, saveEscalate, saveReference, saveDhis2, saveSMS, saveSharePointList, saveWebhook, setupNotificationDialog, setupUserProfile, surveyChangedNotification, taskGroupChanged } from "common";
+import { warnRoleNeedsMultipleAssignees, addHourglass, bundleSelectChanged, checkLoggedIn, edit_notification, getEligibleUsers, getLoggedInUser, getNotificationTypes, handleLogout, htmlEncode, loadSurveys, makeSearchableSelect, populateTaskGroupList, removeHourglass, saveCurrentProject, saveDocument, saveEmail, saveEscalate, saveReference, saveDhis2, saveSMS, saveInterfaceNotification, saveWebhook, setupNotificationDialog, setupUserProfile, surveyChangedNotification, taskGroupChanged } from "common";
 
 const $ = window.$;
 const localise = window.localise;
@@ -175,8 +175,8 @@ $(document).ready(function() {
 			notification.notifyDetails = Object.assign(nEmail.notifyDetails, notification.notifyDetails);
 		} else if(target === "reference") {
 			notification = saveReference();		// References give read only access - no email
-		} else if(target === "sharepoint_list") {
-			notification = saveSharePointList();
+		} else if(target === "interface") {
+			notification = saveInterfaceNotification();
 		} else if(target === "dhis2") {
 			notification = saveDhis2();
 		}
@@ -606,11 +606,15 @@ $(document).ready(function() {
 				}
 			} else if(data[i].target === "webhook" && data[i].notifyDetails) {
 				h[++idx] = htmlEncode(data[i].notifyDetails.callback_url);
-			} else if(data[i].target === "sharepoint_list" && data[i].notifyDetails) {
-				var spNd = data[i].notifyDetails;
-				h[++idx] = htmlEncode(spNd.sp_list_title || '');
-				if(spNd.sp_operation) {
-					h[++idx] = ' (' + htmlEncode(spNd.sp_operation) + ')';
+			} else if(data[i].target === "interface" && data[i].notifyDetails) {
+				var ifNd = data[i].notifyDetails;
+				if(ifNd.if_type === 'wfp_gateway') {
+					h[++idx] = htmlEncode(localise.set["u_wfp_gateway"] + ': ' + (ifNd.if_target_agency || ''));
+				} else {
+					h[++idx] = htmlEncode(ifNd.if_resource || '');
+					if(ifNd.if_operation) {
+						h[++idx] = ' (' + htmlEncode(ifNd.if_operation) + ')';
+					}
 				}
 			} else if(data[i].target === "escalate"){
 				var msg = '';

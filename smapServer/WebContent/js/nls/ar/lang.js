@@ -2236,5 +2236,21 @@ define({
     "u_wfp_token_url": "عنوان الرمز",
     "u_wfp_client_id": "معرّف العميل",
     "u_wfp_client_secret": "سر العميل",
-    "u_wfp_scope": "النطاق"
+    "u_wfp_scope": "النطاق",
+    "c_interface": "الواجهة",
+    "c_text": "نص",
+    "c_number": "رقم",
+    "c_boolean": "صحيح / خطأ",
+    "u_wfp_target_agency": "الوكالة المستهدفة",
+    "u_wfp_target_agency_help": "رمز الوكالة التي تُرسل إليها الأحداث، مثل wfp",
+    "u_int_field_map": "ربط الحقول",
+    "u_int_external": "الحقل الخارجي",
+    "u_int_direction": "الاتجاه",
+    "u_int_values": "القيم",
+    "u_int_values_help": "القيم: قيمة Smap=القيمة الخارجية، مفصولة بفواصل. اتجاها الاستقبال وكلاهما يُطبَّقان عند الاستقبال، ولا يُرسلان بعد.",
+    "u_int_dir_out": "إرسال",
+    "u_int_dir_in": "استقبال",
+    "u_int_dir_both": "إرسال واستقبال",
+    "u_wfp_event_url": "عنوان الأحداث",
+    "u_wfp_event_url_help": "اتركه فارغًا لاستخدام عنوان البيئة"
 });

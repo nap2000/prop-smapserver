@@ -2236,5 +2236,21 @@ define({
     "u_wfp_token_url": "URL du jeton",
     "u_wfp_client_id": "ID client",
     "u_wfp_client_secret": "Secret client",
-    "u_wfp_scope": "Portée"
+    "u_wfp_scope": "Portée",
+    "c_interface": "Interface",
+    "c_text": "Texte",
+    "c_number": "Nombre",
+    "c_boolean": "Vrai / Faux",
+    "u_wfp_target_agency": "Agence destinataire",
+    "u_wfp_target_agency_help": "Code de l'agence à laquelle les événements sont envoyés, par exemple wfp",
+    "u_int_field_map": "Correspondance des champs",
+    "u_int_external": "Champ externe",
+    "u_int_direction": "Sens",
+    "u_int_values": "Valeurs",
+    "u_int_values_help": "Valeurs : valeur Smap=valeur externe, séparées par des virgules. Les sens réception et les deux sont appliqués à la réception, pas encore envoyés.",
+    "u_int_dir_out": "Envoyer",
+    "u_int_dir_in": "Recevoir",
+    "u_int_dir_both": "Envoyer et recevoir",
+    "u_wfp_event_url": "URL des événements",
+    "u_wfp_event_url_help": "Laisser vide pour utiliser l'URL de l'environnement"
 });

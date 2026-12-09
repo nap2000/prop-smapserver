@@ -5433,23 +5433,8 @@ function edit_notification(edit, idx, inconsole) {
 				$('#conversation_text').val(notification.notifyDetails.content);
 			} else if (notification.target == "webhook") {
 				$('#callback_url').val(notification.notifyDetails.callback_url);
-			} else if (notification.target == "sharepoint_list") {
-				var nd = notification.notifyDetails;
-				$('input[name="sp_operation"][value="' + (nd.sp_operation || 'insert') + '"]').prop('checked', true);
-				spOperationChanged(nd.sp_operation);
-				loadSpListNames(nd.sp_list_title, function() {
-					if(nd.sp_list_title) {
-						loadSpColumns(nd.sp_list_title, function() {
-							spPopulateMatchSelects(nd.sp_match_column, nd.sp_match_field);
-							$('#sp_column_map_body').empty();
-							if(nd.sp_column_map) {
-								nd.sp_column_map.forEach(function(row) {
-									spAddColumnMapRow(row.sp_column, row.smap_field);
-								});
-							}
-						});
-					}
-				});
+			} else if (notification.target == "interface") {
+				loadInterfaceNotification(notification.notifyDetails);
 			}
 		}
 		if (!inconsole) {
@@ -5518,7 +5503,7 @@ function bundleSelectChanged() {
 var gSpColumns = [];
 
 function setTargetDependencies(target) {
-	$('.sms_options, .webhook_options, .email_options, .escalate_options, .reference_options, .conv_options, .sharepoint_options, .dhis2_options').hide();
+	$('.sms_options, .webhook_options, .email_options, .escalate_options, .reference_options, .conv_options, .interface_options, .dhis2_options').hide();
 	if(target === "email") {
 		$('.email_options').show();
 		initMsgNotPopup(target);
@@ -5535,9 +5520,9 @@ function setTargetDependencies(target) {
 	} else if(target  === "conversation") {
 		$('.conv_options').show();
 		initMsgNotPopup(target);
-	} else if(target === "sharepoint_list") {
-		$('.sharepoint_options').show();
-		loadSpListNames();
+	} else if(target === "interface") {
+		$('.interface_options').show();
+		loadInterfaceNotification();
 	} else if(target === "dhis2") {
 		/*
 		 * Nothing to configure here.  What is sent is decided by the export mapping on the
@@ -5823,7 +5808,7 @@ function setupNotificationDialog() {
 		$('#name').focus();
 	});
 
-	setupSharePointNotification();
+	setupInterfaceNotification();
 
 	/*
 	 * Functions for forwarding
@@ -6099,14 +6084,125 @@ function saveReference() {
 }
 
 /*
- * SharePoint list notification helpers
+ * Notifications that send records to an interface: SharePoint or the WFP Gateway
+ * Names of lists, columns and fields come from other systems, so they are only set as text or values
  */
+var gIfInterfaces = [];
 
-// Fetch columns for a SP list, store in gSpColumns, repopulate all column selects, call callback when done
+// Fields of a WFP Inter-Agency CFM event, offered as suggestions
+var WFP_FIELDS = (function() {
+	var c = ["case_number", "status", "sensitivity", "date_created", "date_modified", "description",
+		"emergency", "priority", "follow_up_method", "incident_description", "incident_perpetrator",
+		"incident_witnesses", "incident_witnesses_details", "incident_other_people", "other_affected_people",
+		"resolved_datetime", "resolution", "resolution_description", "loop_closure", "loop_closure_date",
+		"loop_closure_notes", "communication_method", "other_communication_method", "focal_point_deadline",
+		"ie_responsible_cp_name", "reference", "other_reference", "reason_for_return"];
+	var objects = ["feedback_type", "category", "sub_office", "activity", "transfer_modality",
+		"delivery_mechanism", "sector", "cooperating_partner", "language", "feedback_channel",
+		"reporting_organization"];
+	var contact = ["contact_id", "contact_consent", "contact_behalf", "complainant_first_name",
+		"complainant_last_name", "complainant_phone_mobile", "complainant_age_known", "complainant_age",
+		"complainant_gender", "complainant_nationality", "document_type", "document_number",
+		"consent_to_share_information", "date_entered"];
+	var out = [];
+	c.forEach(function(f) { out.push("case_data." + f); });
+	objects.forEach(function(f) { out.push("case_data." + f + ".id", "case_data." + f + ".name"); });
+	for(var l = 1; l <= 6; l++) {
+		out.push("case_data.location.admin_" + l + "_id", "case_data.location.admin_" + l + "_name");
+	}
+	contact.forEach(function(f) { out.push("contact_data." + f); });
+	return out;
+})();
+
+function selectedIfInterface() {
+	var id = parseInt($('#if_interface').val(), 10);
+	return gIfInterfaces.find(function(i) { return i.id === id; });
+}
+
+/*
+ * Open the interface part of the dialog, with the stored details when editing
+ */
+function loadInterfaceNotification(nd) {
+	nd = nd || {};
+	$('#if_map_body').empty();
+	$('#if_target_agency').val(nd.if_target_agency || '');
+	$('input[name="sp_operation"]').filter(function() {
+		return this.value === (nd.if_operation || 'insert');
+	}).prop('checked', true);
+	spOperationChanged(nd.if_operation);
+
+	$.ajax({
+		url: '/surveyKPI/interfaces/summary',
+		dataType: 'json',
+		cache: false,
+		success: function(data) {
+			gIfInterfaces = (data || []).filter(function(i) {
+				return i.type === 'sharepoint' || i.type === 'wfp_gateway';
+			});
+			var $sel = $('#if_interface').empty();
+			gIfInterfaces.forEach(function(i) {
+				$sel.append($('<option>').val(i.id).text(i.name));
+			});
+			$('#if_none_msg').toggle(gIfInterfaces.length === 0);
+			if(nd.interface_id) {
+				$sel.val(nd.interface_id);
+			}
+			ifInterfaceChanged(nd);
+		},
+		error: function(xhr) {
+			if(handleLogout(xhr.responseText)) {
+				console.log("Error getting interfaces: " + xhr.responseText);
+			}
+		}
+	});
+}
+
+/*
+ * Show the settings of the selected interface's type, then the field map
+ */
+function ifInterfaceChanged(nd) {
+	nd = nd || {};
+	var i = selectedIfInterface();
+	$('.if_type, .if_wfp_col').hide();
+	if(!i) {
+		return;
+	}
+	$('.if_' + i.type).show();
+	var addRows = function() {
+		$('#if_map_body').empty();
+		(nd.if_map || []).forEach(function(m) {
+			ifAddMapRow(m);
+		});
+	};
+	if(i.type === 'sharepoint') {
+		loadSpListNames(nd.if_resource, function() {
+			if(nd.if_resource) {
+				loadSpColumns(nd.if_resource, function() {
+					spPopulateMatchSelects(nd.if_match_external, nd.if_match_question);
+					addRows();
+				});
+			} else {
+				gSpColumns = [];
+				addRows();
+			}
+		});
+	} else {
+		$('.if_wfp_col').show();
+		var $dl = $('#wfp_fields').empty();
+		WFP_FIELDS.forEach(function(f) {
+			$dl.append($('<option>').val(f));
+		});
+		addRows();
+	}
+}
+
+// Fetch the columns of a SharePoint list, then repopulate the column selects
 function loadSpColumns(listTitle, callback) {
+	var i = selectedIfInterface();
 	addHourglass();
 	$.ajax({
-		url: "/surveyKPI/sharepoint/lists/" + encodeURIComponent(listTitle) + "/fields",
+		url: "/surveyKPI/sharepoint/lists/" + encodeURIComponent(listTitle) + "/fields"
+			+ (i ? "?interface=" + encodeURIComponent(i.id) : ""),
 		dataType: 'json',
 		cache: false,
 		success: function(data) {
@@ -6117,7 +6213,7 @@ function loadSpColumns(listTitle, callback) {
 		},
 		error: function(xhr, textStatus, err) {
 			removeHourglass();
-			alert(localise.set["c_error"] + ": " + err);
+			alert(localise.set["c_error"] + ": " + (xhr.responseText || err));
 		}
 	});
 }
@@ -6125,79 +6221,134 @@ function loadSpColumns(listTitle, callback) {
 // Rebuild every .sp_col_select dropdown from gSpColumns
 function spRefreshColumnSelects() {
 	$('.sp_col_select').each(function() {
-		var current = $(this).val();
-		$(this).empty();
+		var $sel = $(this);
+		var current = $sel.val();
+		$sel.empty();
 		gSpColumns.forEach(function(f) {
-			$('<option>').val(f.internalName).text(f.displayName).appendTo($('.sp_col_select'));
+			$('<option>').val(f.internalName).text(f.displayName).appendTo($sel);
 		});
-		if(current) $(this).val(current);
+		if(current) $sel.val(current);
 	});
+}
+
+function surveyQuestionNames() {
+	var sId = $('#survey').val() || 0;
+	return globals.gSelector.getSurveyQuestions(sId, "none") || [];
 }
 
 // Populate the survey field selects from the cached question list
 function spRefreshFieldSelects() {
-	var sId = $('#survey').val() || 0;
-	var language = "none";
-	var qList = globals.gSelector.getSurveyQuestions(sId, language) || [];
+	var qList = surveyQuestionNames();
 	$('.sp_field_select').each(function() {
-		var current = $(this).val();
-		$(this).empty();
-		$('<option>').val('').text('').appendTo($(this));
+		var $sel = $(this);
+		var current = $sel.val();
+		$sel.empty();
+		$('<option>').val('').text('').appendTo($sel);
 		qList.forEach(function(q) {
-			$('<option>').val(q.name).text(q.name).appendTo($(this));
-		}.bind(this));
-		if(current) $(this).val(current);
+			$('<option>').val(q.name).text(q.name).appendTo($sel);
+		});
+		if(current) $sel.val(current);
 	});
 }
 
-// Show/hide the update-specific match fields
-
 // Set match selects to saved values after columns are loaded
 function spPopulateMatchSelects(matchCol, matchField) {
+	spRefreshFieldSelects();
 	if(matchCol) $('#sp_match_column').val(matchCol);
 	if(matchField) $('#sp_match_field').val(matchField);
 }
 
-// Add one row to the column map table
-function spAddColumnMapRow(spValue, smapValue) {
-	var $spSelect = $('<select class="form-select form-select-sm sp_col_select">');
-	var $smapSelect = $('<select class="form-select form-select-sm sp_field_select">');
+/*
+ * Value maps are edited as "smap=external, smap2=external2"
+ */
+function valuesToText(values) {
+	if(!values) {
+		return '';
+	}
+	return Object.keys(values).map(function(k) { return k + '=' + values[k]; }).join(', ');
+}
 
-	// Populate SP columns
-	gSpColumns.forEach(function(f) {
-		$('<option>').val(f.internalName).text(f.displayName).appendTo($spSelect);
+function textToValues(text) {
+	var values = {};
+	(text || '').split(',').forEach(function(pair) {
+		var idx = pair.indexOf('=');
+		if(idx > 0) {
+			var k = pair.substring(0, idx).trim();
+			if(k) {
+				values[k] = pair.substring(idx + 1).trim();
+			}
+		}
 	});
+	return Object.keys(values).length ? values : undefined;
+}
 
-	// Populate survey fields
-	var sId = $('#survey').val() || 0;
-	var qList = globals.gSelector.getSurveyQuestions(sId, "none") || [];
-	$('<option>').val('').text('').appendTo($smapSelect);
-	qList.forEach(function(q) {
-		$('<option>').val(q.name).text(q.name).appendTo($smapSelect);
+// Add one row to the field map
+function ifAddMapRow(m) {
+	m = m || {};
+	var i = selectedIfInterface();
+	var isWfp = i && i.type === 'wfp_gateway';
+	var $external;
+	if(isWfp) {
+		$external = $('<input type="text" class="form-control form-control-sm if_external" list="wfp_fields">')
+			.val(m.external || '');
+	} else {
+		$external = $('<select class="form-select form-select-sm sp_col_select if_external">');
+		gSpColumns.forEach(function(f) {
+			$('<option>').val(f.internalName).text(f.displayName).appendTo($external);
+		});
+		if(m.external) {
+			if($external.find('option').filter(function() { return this.value === m.external; }).length === 0) {
+				$('<option>').val(m.external).text(m.external).appendTo($external);
+			}
+			$external.val(m.external);
+		}
+	}
+
+	var $question = $('<select class="form-select form-select-sm if_question">');
+	$('<option>').val('').text('').appendTo($question);
+	surveyQuestionNames().forEach(function(q) {
+		$('<option>').val(q.name).text(q.name).appendTo($question);
 	});
+	if(m.question) $question.val(m.question);
 
-	if(spValue)   $spSelect.val(spValue);
-	if(smapValue) $smapSelect.val(smapValue);
+	var $row = $('<tr>')
+		.append($('<td>').append($external))
+		.append($('<td>').append($question));
+
+	if(isWfp) {
+		var $dir = $('<select class="form-select form-select-sm if_direction">');
+		[['out', 'u_int_dir_out'], ['in', 'u_int_dir_in'], ['both', 'u_int_dir_both']].forEach(function(d) {
+			$('<option>').val(d[0]).text(localise.set[d[1]]).appendTo($dir);
+		});
+		$dir.val(m.direction || 'out');
+		var $type = $('<select class="form-select form-select-sm if_value_type">');
+		[['', 'c_text'], ['number', 'c_number'], ['boolean', 'c_boolean']].forEach(function(t) {
+			$('<option>').val(t[0]).text(localise.set[t[1]] || t[0]).appendTo($type);
+		});
+		$type.val(m.type || '');
+		var $values = $('<input type="text" class="form-control form-control-sm if_values">')
+			.val(valuesToText(m.values));
+		$row.append($('<td>').append($dir))
+			.append($('<td>').append($type))
+			.append($('<td>').append($values));
+	}
 
 	var $deleteBtn = $('<button type="button" class="btn btn-sm btn-danger">×</button>').click(function() {
 		$(this).closest('tr').remove();
 	});
-
-	$('<tr>')
-		.append($('<td>').append($spSelect))
-		.append($('<td>').append($smapSelect))
-		.append($('<td>').append($deleteBtn))
-		.appendTo($('#sp_column_map_body'));
+	$row.append($('<td>').append($deleteBtn)).appendTo($('#if_map_body'));
 }
 
 /*
- * Populate #sp_list_name select directly from SharePoint.
- * Optionally pre-selects selectedTitle and calls callback after load.
+ * Populate #sp_list_name with the lists of the selected SharePoint interface
  */
 function loadSpListNames(selectedTitle, callback) {
+	var i = selectedIfInterface();
 	$.ajax({
-		url: '/surveyKPI/sharepoint/lists',
+		url: '/surveyKPI/sharepoint/lists' + (i ? '?interface=' + encodeURIComponent(i.id) : ''),
 		type: 'GET',
+		dataType: 'json',
+		cache: false,
 		success: function(data) {
 			var $sel = $('#sp_list_name').empty();
 			$sel.append($('<option>').val('').text('-- select --'));
@@ -6206,15 +6357,26 @@ function loadSpListNames(selectedTitle, callback) {
 			});
 			if(selectedTitle) $sel.val(selectedTitle);
 			if(callback) callback();
+		},
+		error: function(xhr) {
+			if(handleLogout(xhr.responseText)) {
+				$('#sp_list_name').empty();
+				console.log("Error getting SharePoint lists: " + xhr.responseText);
+				if(callback) callback();
+			}
 		}
 	});
 }
 
 /*
- * Wire up SharePoint notification dialog events.
+ * Wire up the interface notification dialog events.
  * Called once from setupNotificationDialog().
  */
-function setupSharePointNotification() {
+function setupInterfaceNotification() {
+	$('#if_interface').off('change').change(function() {
+		ifInterfaceChanged();
+	});
+
 	$('#sp_list_name').off('change').change(function() {
 		var listTitle = $(this).val();
 		if(listTitle) loadSpColumns(listTitle);
@@ -6224,8 +6386,8 @@ function setupSharePointNotification() {
 		spOperationChanged($(this).val());
 	});
 
-	$('#spAddRow').off().click(function() {
-		spAddColumnMapRow('', '');
+	$('#ifAddRow').off().click(function() {
+		ifAddMapRow();
 	});
 }
 
@@ -6239,38 +6401,56 @@ function spOperationChanged(operation) {
 }
 
 /*
- * Collect SharePoint list notification data from the dialog
+ * Collect the interface notification from the dialog
+ * The server checks the details and says what is wrong
  */
-function saveSharePointList() {
+function saveInterfaceNotification() {
 	var notification = {};
-
-	var listTitle = ($('#sp_list_name').val() || '').trim();
-	if(!listTitle) {
+	var i = selectedIfInterface();
+	if(!i) {
 		notification.error = true;
-		notification.errorMsg = localise.set["msg_sel_sp_list"];
+		notification.errorMsg = localise.set["u_int_none"];
 		return notification;
 	}
 
-	var operation = $('input[name="sp_operation"]:checked').val() || 'insert';
-	var columnMap = [];
-	$('#sp_column_map_body tr').each(function() {
-		var spCol  = $(this).find('.sp_col_select').val();
-		var smapField = $(this).find('.sp_field_select').val();
-		if(spCol && smapField) {
-			columnMap.push({ sp_column: spCol, smap_field: smapField });
+	var map = [];
+	$('#if_map_body tr').each(function() {
+		var m = {
+			external: ($(this).find('.if_external').val() || '').trim(),
+			question: $(this).find('.if_question').val()
+		};
+		if(i.type === 'wfp_gateway') {
+			m.direction = $(this).find('.if_direction').val();
+			m.type = $(this).find('.if_value_type').val();
+			m.values = textToValues($(this).find('.if_values').val());
+		}
+		if(m.external && m.question) {
+			map.push(m);
 		}
 	});
 
-	notification.target = "sharepoint_list";
+	notification.target = "interface";
 	notification.notifyDetails = {
-		sp_list_title: listTitle,
-		sp_operation: operation,
-		sp_column_map: columnMap
+		interface_id: i.id,
+		if_map: map
 	};
 
-	if(operation === 'update') {
-		notification.notifyDetails.sp_match_column = $('#sp_match_column').val();
-		notification.notifyDetails.sp_match_field  = $('#sp_match_field').val();
+	if(i.type === 'sharepoint') {
+		var listTitle = ($('#sp_list_name').val() || '').trim();
+		if(!listTitle) {
+			notification.error = true;
+			notification.errorMsg = localise.set["msg_sel_sp_list"];
+			return notification;
+		}
+		var operation = $('input[name="sp_operation"]:checked').val() || 'insert';
+		notification.notifyDetails.if_resource = listTitle;
+		notification.notifyDetails.if_operation = operation;
+		if(operation === 'update') {
+			notification.notifyDetails.if_match_external = $('#sp_match_column').val();
+			notification.notifyDetails.if_match_question = $('#sp_match_field').val();
+		}
+	} else {
+		notification.notifyDetails.if_target_agency = ($('#if_target_agency').val() || '').trim();
 	}
 
 	return notification;
@@ -7832,7 +8012,7 @@ export {
 	saveSMS,
 	saveDocument,
 	saveWebhook,
-	saveSharePointList,
+	saveInterfaceNotification,
 	saveEscalate,
 	saveReference,
 	surveyChangedNotification,
