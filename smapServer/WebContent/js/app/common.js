@@ -6122,8 +6122,10 @@ function selectedIfInterface() {
 /*
  * Open the interface part of the dialog, with the stored details when editing
  */
+var gIfLoadSeq = 0;
 function loadInterfaceNotification(nd) {
 	nd = nd || {};
+	var seq = ++gIfLoadSeq;		// Choosing the target and opening a saved notification both load, the last one wins
 	$('#if_map_body').empty();
 	$('#if_target_agency').val(nd.if_target_agency || '');
 	$('input[name="sp_operation"]').filter(function() {
@@ -6136,6 +6138,9 @@ function loadInterfaceNotification(nd) {
 		dataType: 'json',
 		cache: false,
 		success: function(data) {
+			if(seq !== gIfLoadSeq) {
+				return;
+			}
 			gIfInterfaces = (data || []).filter(function(i) {
 				return i.type === 'sharepoint' || i.type === 'wfp_gateway';
 			});
