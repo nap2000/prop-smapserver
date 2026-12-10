@@ -381,6 +381,13 @@ localise.initLocale(gUserLocale).then(function() {
                 h[++idx] = '</td>';
                 h[++idx] = '<td>';
                 h[++idx] = htmlEncode(cmAlert.period);
+                h[++idx] = '<br/><small class="text-muted">';
+                h[++idx] = htmlEncode(localise.set[cmAlert.since === 'activity' ? "cm_since_activity" : "cm_since_start"]);
+                if(cmAlert.unassigned) {
+                    h[++idx] = ', ';
+                    h[++idx] = htmlEncode(localise.set["cm_unassigned"]);
+                }
+                h[++idx] = '</small>';
                 h[++idx] = '</td>';
 
                 h[++idx] = '<td>';
@@ -680,6 +687,8 @@ localise.initLocale(gUserLocale).then(function() {
             cmsAlert.name = $('#cms_name').val();
             cmsAlert.period = periodCount + ' ' + $('#period_list_sel').val();
             cmsAlert.filter = $('#cms_filter').val();
+            cmsAlert.since = $('#cms_since').val();
+            cmsAlert.unassigned = $('#cms_unassigned').prop('checked');
             if(gTasks.cache.groupSurveys[globals.gCurrentSurvey][0]) {
                 cmsAlert.group_survey_ident = gTasks.cache.groupSurveys[globals.gCurrentSurvey][0].groupSurveyIdent;
             }
@@ -782,6 +791,8 @@ localise.initLocale(gUserLocale).then(function() {
                     }
                 }
                 $('#cms_filter').val(cmsAlert.filter)
+                $('#cms_since').val(cmsAlert.since === 'activity' ? 'activity' : 'start');
+                $('#cms_unassigned').prop('checked', !!cmsAlert.unassigned);
             }
             window.bsModalShow('#create_cms_popup');
         }
