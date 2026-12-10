@@ -1136,6 +1136,8 @@ define({
     "pi_review": "Suggestions to review",
     "pi_cases": "Cases",
     "pi_suggestions": "Suggestions",
+    "pi_sugg_title": "May be the same person as",
+    "pi_sugg_h": "Similar names in other cases. Same person joins them into one person; Different stops the suggestion.",
     "pi_sugg_none": "No suggestions to review",
     "pi_nobody": "Nobody found",
     "pi_review_badge": "Review",

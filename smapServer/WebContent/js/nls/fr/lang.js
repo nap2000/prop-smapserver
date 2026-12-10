@@ -1112,6 +1112,8 @@ define({
     "pi_review": "Suggestions à examiner",
     "pi_cases": "Dossiers",
     "pi_suggestions": "Suggestions",
+    "pi_sugg_title": "Peut être la même personne que",
+    "pi_sugg_h": "Noms semblables dans d'autres dossiers. Même personne les réunit en une seule personne ; Différente arrête la suggestion.",
     "pi_sugg_none": "Aucune suggestion à examiner",
     "pi_nobody": "Personne trouvée",
     "pi_review_badge": "Examiner",

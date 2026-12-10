@@ -1847,5 +1847,7 @@ define(
     "ops_case_no_fields": "Sin datos",
     "cm_link_refs": "Dar acceso a casos vinculados",
     "cm_link_refs_h": "Las personas asignadas a un caso también pueden ver los casos vinculados como relacionados, padre o hijo, en cualquier dirección. Solo quienes ya pueden abrir un caso vinculado obtienen acceso, y se retira cuando el caso se reasigna o se cierra o se elimina el vínculo.",
-    "ops_via_link": "por vínculo desde %s1"
+    "ops_via_link": "por vínculo desde %s1",
+    "pi_sugg_title": "Puede ser la misma persona que",
+    "pi_sugg_h": "Nombres similares en otros casos. Misma persona los une en una sola persona; Diferente detiene la sugerencia."
 });

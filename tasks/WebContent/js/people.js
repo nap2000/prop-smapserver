@@ -79,8 +79,6 @@ localise.initLocale(gUserLocale).then(function () {
 			}
 		});
 		$('#pi_results').on('click', 'tr[data-id]', function() {
-			$('#pi_results tr').removeClass('table-primary');
-			$(this).addClass('table-primary');
 			showPerson($(this).data('id'));
 		});
 		$('#pi_sugg').on('click', '.pi_decide', function() {
@@ -138,6 +136,16 @@ function search(q) {
 	});
 }
 
+/*
+ * Mark the person shown in the list, if they are in it
+ */
+function highlight() {
+	$('#pi_results tr').removeClass('table-primary');
+	$('#pi_results tr[data-id]').filter(function() {
+		return $(this).data('id') === gPerson;
+	}).addClass('table-primary');
+}
+
 function showResults(people, q) {
 	var $body = $('#pi_results tbody').empty();
 	$('#pi_none').toggleClass('d-none', people.length > 0)
@@ -160,6 +168,7 @@ function showResults(people, q) {
 
 function showPerson(id) {
 	gPerson = id;
+	highlight();
 	$('#pi_error').addClass('d-none');
 	addHourglass();
 	$.ajax({
@@ -233,9 +242,16 @@ function renderPerson(p) {
 		$same.data('id', s.id).data('same', true).data('other', s.personB).text(localise.set["pi_same"]);
 		$diff.data('id', s.id).data('same', false).text(localise.set["pi_different"]);
 
+		// Where the other person is mentioned: role, date of birth, form and record
+		var $where = $('<ul class="list-unstyled small mb-0">');
+		(s.mentionsB || []).forEach(function(m) {
+			var parts = [m.role, m.dob, m.surveyName, m.key ? m.key : '#' + m.prikey].filter(function(x) { return x; });
+			$where.append($('<li>').text(parts.join(', ')));
+		});
+
 		$tr.append($('<td>').append($other));
-		$tr.append($('<td>').text(localise.set["pi_score"] + ' ' + Math.round(s.score * 100) + '%'));
-		$tr.append($('<td>').text(s.created || ''));
+		$tr.append($('<td>').append($where));
+		$tr.append($('<td class="text-nowrap">').text(localise.set["pi_score"] + ' ' + Math.round(s.score * 100) + '%'));
 		$tr.append($('<td class="text-nowrap text-end">').append($same).append($diff));
 		$sugg.append($tr);
 	});

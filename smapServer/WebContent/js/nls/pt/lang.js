@@ -1112,6 +1112,8 @@ define({
     "pi_review": "Sugestões para rever",
     "pi_cases": "Casos",
     "pi_suggestions": "Sugestões",
+    "pi_sugg_title": "Pode ser a mesma pessoa que",
+    "pi_sugg_h": "Nomes semelhantes noutros casos. Mesma pessoa junta-os numa só pessoa; Diferente põe fim à sugestão.",
     "pi_sugg_none": "Nenhuma sugestão para rever",
     "pi_nobody": "Ninguém encontrado",
     "pi_review_badge": "Rever",
