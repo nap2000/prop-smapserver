@@ -33,6 +33,7 @@ var gSurveyId;
 var gLanguage;
 var gCodebook;
 var gFrequencies;		// Loaded when the frequencies switch is first turned on, they do not depend on the language
+var gBundle = false;	// The codebook of the whole bundle the survey is in
 var gTz = getTimezone();
 
 $(document).ready(function() {
@@ -43,6 +44,8 @@ $(document).ready(function() {
 	var params = new URLSearchParams(window.location.search);
 	gSurveyId = parseInt(params.get('id'), 10);
 	gLanguage = params.get('lang') || '';
+	gBundle = params.get('bundle') === 'true';
+	$('#cb_scope').val(gBundle ? 'bundle' : 'survey');
 
 	getLoggedInUser(undefined, false, false, undefined, false, true);
 
@@ -55,6 +58,16 @@ $(document).ready(function() {
 		gLanguage = $(this).val();
 		updateUrl();
 		load();
+	});
+
+	$('#cb_scope').on('change', function() {
+		gBundle = $(this).val() === 'bundle';
+		gFrequencies = undefined;		// The bundle has more questions to count
+		updateUrl();
+		load();
+		if($('#cb_freq').prop('checked')) {
+			loadFrequencies();
+		}
 	});
 
 	$('#cb_freq').on('change', function() {
@@ -97,6 +110,9 @@ function query() {
 	if(gLanguage) {
 		q += "&language=" + encodeURIComponent(gLanguage);
 	}
+	if(gBundle) {
+		q += "&bundle=true";
+	}
 	return q;
 }
 
@@ -111,6 +127,11 @@ function getTimezone() {
 function updateUrl() {
 	var params = new URLSearchParams(window.location.search);
 	params.set('lang', gLanguage);
+	if(gBundle) {
+		params.set('bundle', 'true');
+	} else {
+		params.delete('bundle');
+	}
 	window.history.replaceState(null, '', window.location.pathname + '?' + params.toString());
 }
 
@@ -149,8 +170,20 @@ function showError(msg) {
 function show(cb) {
 
 	$('#cb_error').addClass('d-none');
-	document.title = (localise.set["ft_codebook"] || 'Codebook') + ': ' + cb.surveyName;
-	$('#cb_title').text((localise.set["ft_codebook"] || 'Codebook') + ': ' + cb.surveyName);
+	var name = cb.bundle ? (localise.set["cbk_bundle"] || 'Bundle') + ' ' + cb.bundleName : cb.surveyName;
+	document.title = (localise.set["ft_codebook"] || 'Codebook') + ': ' + name;
+	$('#cb_title').text((localise.set["ft_codebook"] || 'Codebook') + ': ' + name);
+	$('#cb_scope_group').toggleClass('d-none', !cb.inBundle && !cb.bundle);
+	gBundleSize = cb.bundle && cb.bundleSurveys ? cb.bundleSurveys.length : 0;
+
+	var bundleNote = '';
+	if(cb.bundle) {
+		bundleNote = localise.set["cbk_bundle_note"] || '';
+		if(cb.bundleOmitted > 0) {
+			bundleNote += ' ' + (localise.set["cbk_omitted"] || '').replace('%s1', cb.bundleOmitted);
+		}
+	}
+	$('#cb_bundle_note').text(bundleNote).toggleClass('d-none', !bundleNote);
 
 	// Language select
 	var $lang = $('#cb_language').empty();
@@ -161,9 +194,14 @@ function show(cb) {
 
 	// Study details
 	var $study = $('#cb_study').empty();
-	studyRow($study, "cbk_survey", cb.surveyName);
-	studyRow($study, "cbk_ident", cb.surveyIdent);
-	studyRow($study, "cbk_version", cb.version);
+	if(cb.bundle) {
+		studyRow($study, "cbk_bundle", cb.bundleName);
+		studyRow($study, "cbk_bundle_surveys", (cb.bundleSurveys || []).join(', '));
+	} else {
+		studyRow($study, "cbk_survey", cb.surveyName);
+		studyRow($study, "cbk_ident", cb.surveyIdent);
+		studyRow($study, "cbk_version", cb.version);
+	}
 	studyRow($study, "cbk_project", cb.project);
 	studyRow($study, "cbk_language", cb.language);
 	studyRow($study, "cbk_languages", (cb.languages || []).join(', '));
@@ -224,6 +262,9 @@ function addSection($toc, $sections, id, heading, form, variables, formName) {
 		}
 		$section.append($('<div class="cb-repeat-info">').text(info));
 	}
+	if(form && form.surveys && form.surveys.length < gBundleSize) {
+		$section.append($('<div class="cb-repeat-info">').text((localise.set["cbk_in_surveys"] || 'In') + ': ' + form.surveys.join(', ')));
+	}
 
 	if(variables && variables.length > 0) {
 		var $table = $('<table class="table table-sm table-bordered cb-table">');
@@ -266,6 +307,9 @@ function variableRow(v) {
 	if(v.hidden) {
 		$q.append($('<span class="cb-sub">').text(localise.set["cbk_hidden"] || ''));
 	}
+	bundleLines(v).forEach(function(line) {
+		$q.append($('<span class="cb-sub cb-bundle">').text(line));
+	});
 	$tr.append($q);
 
 	var $values = $('<td>');
@@ -278,7 +322,9 @@ function variableRow(v) {
 				$ul.append($('<li>').attr('data-value', c.value)
 					.append($('<span class="cb-code">').text(c.value))
 					.append(document.createTextNode(' = '))
-					.append($('<span dir="auto">').text(c.label || '')));
+					.append($('<span dir="auto">').text(c.label || ''))
+					.append(c.surveys ? $('<span class="cb-sub cb-bundle">').text((localise.set["cbk_only_in"] || 'Only in') + ': ' + c.surveys.join(', ')) : null)
+					.append(c.otherLabels ? $('<span class="cb-sub cb-bundle">').text((localise.set["cbk_also_label"] || 'Also labelled') + ': ' + c.otherLabels.join('; ')) : null));
 			});
 			$values.append($ul);
 		}
@@ -309,6 +355,32 @@ function variableRow(v) {
 	return $tr;
 }
 
+var gBundleSize = 0;
+
+/*
+ * In a bundle codebook, the surveys that include a question when not all do, and how it differs in some of them
+ */
+var DIFFERENCE_KEYS = {
+	label: "cbk_label", hint: "cbk_hint", type: "cbk_type", required: "cbk_required", relevance: "cbk_relevance",
+	constraint: "cbk_constraint", constraintMessage: "cbk_constraint_msg", calculation: "cbk_calculation",
+	defaultValue: "cbk_default", readOnly: "cbk_readonly", choiceFilter: "cbk_choice_filter",
+	choicesSource: "cbk_choices_from", pii: "cbk_pii"
+};
+function bundleLines(v) {
+	var lines = [];
+	if(v.surveys && v.surveys.length < gBundleSize) {
+		lines.push((localise.set["cbk_in_surveys"] || 'In') + ': ' + v.surveys.join(', '));
+	}
+	(v.variants || []).forEach(function(cv) {
+		var diffs = (cv.differences || []).map(function(d) {
+			var key = DIFFERENCE_KEYS[d.field] || d.field;
+			return (localise.set[key] || d.field) + ' = ' + (d.value === null || d.value === undefined ? (localise.set["cbk_not_set"] || '-') : d.value);
+		});
+		lines.push((localise.set["cbk_differs"] || 'Differs in %s1').replace('%s1', cv.surveys.join(', ')) + ': ' + diffs.join('; '));
+	});
+	return lines;
+}
+
 function addRule($td, key, value, isText) {
 	if(value) {
 		$td.append($('<div>')
@@ -318,7 +390,7 @@ function addRule($td, key, value, isText) {
 }
 
 function searchText(v) {
-	var parts = [v.name, v.label, v.hint, v.type, v.format, v.listName, v.group];
+	var parts = [v.name, v.label, v.hint, v.type, v.format, v.listName, v.group].concat(v.surveys || []);
 	(v.choices || []).forEach(function(c) {
 		parts.push(c.value, c.label);
 	});
@@ -384,7 +456,7 @@ function loadFrequencies() {
 	}
 	addHourglass();
 	$.ajax({
-		url: "/surveyKPI/codebook/" + gSurveyId + "/frequencies?tz=" + encodeURIComponent(gTz),
+		url: "/surveyKPI/codebook/" + gSurveyId + "/frequencies?tz=" + encodeURIComponent(gTz) + (gBundle ? "&bundle=true" : ""),
 		dataType: 'json',
 		cache: false,
 		success: function(data) {

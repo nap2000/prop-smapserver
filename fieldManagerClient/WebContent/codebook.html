@@ -135,6 +135,13 @@ along with SMAP.  If not, see <http://www.gnu.org/licenses/>.
 			<label for="cb_language" class="form-label lang" data-lang="c_lang">Language</label>
 			<select id="cb_language" class="form-select form-select-sm"></select>
 		</div>
+		<div class="col-sm-3 col-md-2 d-none" id="cb_scope_group">
+			<label for="cb_scope" class="form-label lang" data-lang="cbk_scope">Codebook for</label>
+			<select id="cb_scope" class="form-select form-select-sm">
+				<option value="survey" class="lang" data-lang="cbk_scope_survey">This survey</option>
+				<option value="bundle" class="lang" data-lang="cbk_scope_bundle">Whole bundle</option>
+			</select>
+		</div>
 		<div class="col-sm-4 col-md-3">
 			<label for="cb_search" class="form-label lang" data-lang="cbk_search">Search</label>
 			<input type="search" id="cb_search" class="form-control form-control-sm">
@@ -178,6 +185,7 @@ along with SMAP.  If not, see <http://www.gnu.org/licenses/>.
 					<tbody id="cb_study"></tbody>
 				</table>
 				<p class="text-muted small lang" data-lang="cbk_missing"></p>
+				<p id="cb_bundle_note" class="text-muted small d-none"></p>
 				<p id="cb_freq_note" class="text-muted small d-none"></p>
 			</div>
 			<div class="col-lg-6 d-print-none">
