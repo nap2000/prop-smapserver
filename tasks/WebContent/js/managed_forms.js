@@ -869,7 +869,9 @@ localise.initLocale(gUserLocale).then(function () {
                 }, error: function (data, status) {
                     removeHourglass();
                     if(handleLogout(data)) {
-                        $('.re_alert').show().removeClass('alert-success').addClass('alert-danger').html(localise.set["msg_err_upd"] + data.responseText);
+                        // A 409 means somebody else changed an answer being saved since the record was opened
+                        $('.re_alert').show().removeClass('alert-success').addClass('alert-danger')
+                            .text(data.status === 409 ? data.responseText : localise.set["msg_err_upd"] + data.responseText);
                     }
                 }
             });
