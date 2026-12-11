@@ -754,6 +754,13 @@ export function regionOptions(list, sId) {
 		});
 		h[++idx] = '</optgroup>';
 	}
+	if(list.overlays && list.overlays.length > 0) {
+		h[++idx] = '<optgroup label="' + htmlEncode(localise.set["a_overlays"]) + '">';
+		$.each(list.overlays, function(j, item) {
+			h[++idx] = '<option value="overlay:' + htmlEncode(item.id) + '">' + htmlEncode(item.name) + '</option>';
+		});
+		h[++idx] = '</optgroup>';
+	}
 	return h.join('');
 }
 
@@ -769,6 +776,8 @@ export function selectRegion($select, region) {
 
 	if(parts[0] === "grid") {
 		value = "grid:" + parts[1];
+	} else if(parts[0] === "overlay") {
+		value = "overlay:" + parts[1];
 	} else if(parts[0] === "shape" && parts.length >= 4) {
 		value = "shape:" + parts[1] + ":" + parts[2];
 	} else if(parts[0] === "shape") {
@@ -790,6 +799,9 @@ export function selectRegion($select, region) {
  */
 export function regionLabelOf(region) {
 	var parts = (region || "").split(":");
+	if(parts[0] === "overlay") {
+		return parts[2] || "";		// The question matched to the overlay's names, location if empty
+	}
 	if(parts[0] !== "shape") {
 		return undefined;
 	}
@@ -814,21 +826,50 @@ export function regionLabelOptions(questions) {
 }
 
 /*
+ * True if the value of a Group by select is a map overlay, overlay:{id}
+ */
+export function isOverlay(value) {
+	return (value || "").indexOf("overlay:") === 0;
+}
+
+/*
+ * The options of a Match by select, for a map grouped by an overlay: the panel's location, or a question whose
+ * answer is the name of an overlay polygon
+ */
+export function regionMatchOptions(questions) {
+	var h = [],
+		idx = -1;
+
+	h[++idx] = '<option value="">' + htmlEncode(localise.set["a_match_loc"]) + '</option>';
+	$.each(questions || [], function(j, item) {
+		if(item.type === "string" || item.type === "select1" || item.type === "calculate" || item.type === "int"
+				|| item.type === "server_calculate" || item.type === "barcode") {
+			h[++idx] = '<option value="' + htmlEncode(item.name) + '">' + htmlEncode(item.name + " : " + (item.q || "")) + '</option>';
+		}
+	});
+	return h.join('');
+}
+
+/*
  * Get the questions of the survey that holds the polygons selected in a Group by select, value is
- * shape:{survey ident}:{question}, then call show with them
+ * shape:{survey ident}:{question}, then call show with them.  For an overlay, overlay:{id}, they are the
+ * questions of the panel's own survey, sId
  */
 var gRegionQuestions = {};
-export function getRegionLabelQuestions(list, value, show) {
+export function getRegionLabelQuestions(list, value, show, sId) {
 	var ident = (value || "").split(":")[1],
 		shape,
 		i;
 
-	for(i = 0; list && list.shapes && i < list.shapes.length; i++) {
+	if(isOverlay(value)) {
+		shape = { sId: sId };
+	}
+	for(i = 0; !shape && list && list.shapes && i < list.shapes.length; i++) {
 		if(list.shapes[i].sIdent === ident) {
 			shape = list.shapes[i];
 		}
 	}
-	if(!shape) {
+	if(!shape || !shape.sId) {
 		show([]);
 	} else if(gRegionQuestions[shape.sId]) {
 		show(gRegionQuestions[shape.sId]);
@@ -859,18 +900,23 @@ export function getRegionLabelQuestions(list, value, show) {
 var gRegionList;
 function setRegionLabelList(label) {
 
-	var value = $('#settings_group').val() || "";
+	var value = $('#settings_group').val() || "",
+		overlay = isOverlay(value);
 
-	if(value.indexOf("shape:") !== 0) {
+	if(value.indexOf("shape:") !== 0 && !overlay) {
 		$('.region_label_row').hide();
 		return;
 	}
 	getRegionLabelQuestions(gRegionList, value, function(questions) {
 		var $label = $('#settings_region_label');
-		$label.empty().append(regionLabelOptions(questions));
+		$label.empty().append(overlay ? regionMatchOptions(questions) : regionLabelOptions(questions));
 		$label.val(label || "");
+		if(!$label.val()) {
+			$label.val("");
+		}
+		$('.region_label_row label').text(localise.set[overlay ? "a_match_by" : "a_region_label"]);
 		$('.region_label_row').show();
-	});
+	}, $('#settings_survey').val() || gSurveyControlView.sId);
 }
 
 //Set the group list in the survey view control
@@ -948,7 +994,7 @@ function autoRefreshAnalysisData() {
 export function getData(view, nocache) {
 
 	if(view.subject_type === "survey") {
-		if (view.qId != "-1" || (view.type === "map" && /^(grid|shape):/.test(view.region || ""))) {
+		if (view.qId != "-1" || (view.type === "map" && /^(grid|shape|overlay):/.test(view.region || ""))) {
 			getResults(view);			// Question level results, or a count of the records in each region
 
 		} else {				// Whole of survey results

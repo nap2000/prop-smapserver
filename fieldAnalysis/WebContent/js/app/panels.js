@@ -157,8 +157,8 @@ $(document).ready(function() {
 			view.groupQuestionId = -1;		// A map's records are located by its location question
 			view.groupQuestionText = "Location";
 			view.region = $('#settings_group').val() || "-1";
-			if(view.region.indexOf("shape:") === 0) {
-				view.region += ":" + ($('#settings_region_label').val() || "");
+			if(view.region.indexOf("shape:") === 0 || view.region.indexOf("overlay:") === 0) {
+				view.region += ":" + ($('#settings_region_label').val() || "");	// Label question, or for an overlay the question matched to its names
 			}
 		} else {
 			view.groupQuestionId = $('#settings_group option:selected').val();

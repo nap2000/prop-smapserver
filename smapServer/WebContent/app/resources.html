@@ -109,6 +109,7 @@ along with SMAP.  If not, see <http://www.gnu.org/licenses/>.
 				<li id="mediaTab" role="tab" class="nav-item"><a href="#" class="nav-link lang" data-lang="sr_res"></a></li>
 				<li id="mapTab" role="tab" class="nav-item"><a href="#" class="lang nav-link" data-lang="c_maps"></a></li>
 				<li id="offlineMapTab" role="tab" class="nav-item"><a href="#" class="lang nav-link" data-lang="c_offline_maps"></a></li>
+				<li id="overlayTab" role="tab" class="nav-item"><a href="#" class="lang nav-link" data-lang="sr_overlays"></a></li>
 				<li id="locationTab" role="tab" class="nav-item"><a href="#" class="lang nav-link" data-lang="c_location"></a></li>
 				<li id="spListTab" role="tab" class="nav-item"><a href="#" class="lang nav-link" data-lang="c_sharepoint_list"></a></li>
 				<li id="dhis2Tab" role="tab" class="nav-item"><a href="#" class="lang nav-link" data-lang="c_dhis2"></a></li>
@@ -184,6 +185,16 @@ along with SMAP.  If not, see <http://www.gnu.org/licenses/>.
 						<a id="addOfflineMap" type="button" class="btn btn-success lang" data-lang="msg_add_offline_map" aria-label="Add Offline Map">add</a>
 						<div class="table-responsive mt-4">
 							<table class="table" id="offline_map_list"></table>
+						</div>
+					</div>
+				</div>
+
+				<div class="resourcePanel" id="overlayPanel" style="display:none;">
+					<div class="container-responsive">
+						<p class="lang" data-lang="sr_ov_h"></p>
+						<a id="addOverlay" type="button" class="btn btn-success lang" data-lang="sr_ov_add">add</a>
+						<div class="table-responsive mt-4">
+							<table class="table" id="overlay_list"></table>
 						</div>
 					</div>
 				</div>
@@ -405,6 +416,61 @@ along with SMAP.  If not, see <http://www.gnu.org/licenses/>.
 				<div class="modal-footer">
 					<button type="button" class="btn btn-secondary lang" data-lang="c_close" data-bs-dismiss="modal">Close</button>
 					<button id="saveMap" type="button" class="btn btn-primary lang" data-lang="c_save">Save</button>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- Popup to add or edit a map overlay -->
+<div id="addOverlayPopup" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="addOverlayLabel" aria-hidden="true">
+	<div class="modal-dialog modal-lg">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h4 class="modal-title lang" id="addOverlayLabel" data-lang="sr_overlays">Map overlays</h4>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+			</div>
+			<div class="modal-body">
+				<form id="overlay_edit_form" class="form" role="form" onsubmit="return false;">
+					<input type="hidden" id="overlay_id" value="0">
+					<div class="form-group row mb-2">
+						<label class="lang col-sm-3 control-label" data-lang="c_name" for="overlay_name">name</label>
+						<div class="col-sm-9">
+							<input type="text" id="overlay_name" class="form-control" required>
+						</div>
+					</div>
+					<div class="form-group row mb-2">
+						<label class="lang col-sm-3 control-label" data-lang="c_desc" for="overlay_description">Description</label>
+						<div class="col-sm-9">
+							<input type="text" id="overlay_description" class="form-control">
+						</div>
+					</div>
+					<div class="form-group row mb-2">
+						<label class="lang col-sm-3 control-label" data-lang="c_file" for="overlay_file">File</label>
+						<div class="col-sm-9">
+							<input type="file" id="overlay_file" class="form-control" accept=".geojson,.json,.csv">
+							<small class="text-muted lang" data-lang="sr_ov_file"></small>
+						</div>
+					</div>
+					<div class="form-group row mb-2 overlay_props" style="display:none;">
+						<label class="lang col-sm-3 control-label" data-lang="sr_ov_key" for="overlay_key"></label>
+						<div class="col-sm-9">
+							<select id="overlay_key" class="form-select"></select>
+							<small class="text-muted lang" data-lang="sr_ov_key_h"></small>
+						</div>
+					</div>
+					<div class="form-group row mb-2 overlay_props" style="display:none;">
+						<label class="lang col-sm-3 control-label" data-lang="sr_ov_label" for="overlay_label"></label>
+						<div class="col-sm-9">
+							<select id="overlay_label" class="form-select"></select>
+						</div>
+					</div>
+				</form>
+				<div id="overlay_preview" class="border rounded mt-2" style="display:none;"></div>
+				<div class="alert alert-danger mt-3" id="overlay_alert" style="display:none;"></div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-secondary lang" data-lang="c_close" data-bs-dismiss="modal">Close</button>
+					<button id="saveOverlay" type="button" class="btn btn-primary lang" data-lang="c_save">Save</button>
 				</div>
 			</div>
 		</div>

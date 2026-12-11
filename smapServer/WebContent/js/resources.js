@@ -132,6 +132,22 @@ $(function() {
 
 			getOfflineMaps();
 		});
+		$('#overlayTab a').click(function (e) {
+			e.preventDefault();
+			window.bsTabShow(this);
+
+			$('.resourcePanel').hide();
+			$('#overlayPanel').show();
+
+			getOverlays();
+		});
+		$('#addOverlay').click(function () {
+			editOverlay(-1);
+			window.bsModalShow('#addOverlayPopup');
+		});
+		$('#saveOverlay').click(function () {
+			saveOverlay();
+		});
 		$('#locationTab a').click(function (e) {
 			e.preventDefault();
 			window.bsTabShow(this);
@@ -844,6 +860,239 @@ $(function() {
 					return;  // Not an error
 				}
 				alert(localise.set["msg_err_del"] + " " + xhr.responseText);
+			}
+		});
+	}
+
+	/*
+	 * Map overlays: named polygons that dashboard maps can group their records by
+	 */
+	var gOverlays = [];
+	function getOverlays() {
+		addHourglass();
+		$.ajax({
+			url: "/surveyKPI/shared/overlays",
+			dataType: 'json',
+			cache: false,
+			success: function (data) {
+				removeHourglass();
+				gOverlays = data || [];
+				updateOverlayList(gOverlays);
+			},
+			error: function (xhr) {
+				removeHourglass();
+				if (xhr.readyState == 0 || xhr.status == 0) {
+					return;  // Not an error
+				}
+				alert(localise.set["c_error"] + ": " + xhr.status);
+			}
+		});
+	}
+
+	function updateOverlayList(data) {
+		var $table = $('#overlay_list').empty(),
+			$head = $('<tr></tr>'),
+			$body = $('<tbody class="table-striped"></tbody>');
+
+		$.each(["c_name", "c_desc", "c_file", "sr_ov_key", "sr_ov_features", "c_date"], function (i, k) {
+			$head.append($('<th></th>').text(localise.set[k] || ""));
+		});
+		$head.append($('<th></th>').append($('<span class="visually-hidden"></span>').text(localise.set["c_action"])));
+		$table.append($('<thead></thead>').append($head));
+
+		$.each(data, function (i, o) {
+			var $row = $('<tr></tr>'),
+				$act = $('<td></td>');
+			$row.append($('<td></td>').text(o.name || ""));
+			$row.append($('<td></td>').text(o.description || ""));
+			$row.append($('<td></td>').text(o.fileName || ""));
+			$row.append($('<td></td>').text(o.keyProperty || ""));
+			$row.append($('<td></td>').text(String(o.features || 0)));
+			$row.append($('<td></td>').text((o.changedTs || "") + (o.changedBy ? " " + o.changedBy : "")));
+			$act.append($('<a class="btn btn-secondary mx-2 btn-sm"><i class="fas fa-download"></i></a>')
+				.attr('href', '/surveyKPI/shared/overlays/' + encodeURIComponent(o.id) + '/file')
+				.attr('title', localise.set["c_download"] || "")
+				.attr('aria-label', localise.set["c_download"] || ""));
+			$act.append($('<button type="button" class="btn btn-info mx-2 btn-sm"><i class="far fa-edit"></i></button>')
+				.on('click', function () {
+					editOverlay(i);
+					window.bsModalShow('#addOverlayPopup');
+				}));
+			$act.append($('<button type="button" class="btn btn-danger mx-2 btn-sm"><i class="fas fa-trash-alt"></i></button>')
+				.on('click', function () {
+					if (confirm(localise.set["msg_confirm_del"] + " " + o.name + "?")) {
+						deleteOverlay(o.id);
+					}
+				}));
+			$row.append($act);
+			$body.append($row);
+		});
+		$table.append($body);
+	}
+
+	/*
+	 * Populate the overlay dialog, -1 to add one
+	 */
+	function editOverlay(idx) {
+		var o = idx >= 0 ? gOverlays[idx] : undefined,
+			$key = $('#overlay_key').empty(),
+			$label = $('#overlay_label').empty();
+
+		$('#overlay_alert').hide().text("");
+		$('#overlay_id').val(o ? o.id : 0);
+		$('#overlay_name').val(o ? o.name : "");
+		$('#overlay_description').val(o ? (o.description || "") : "");
+		$('#overlay_file').val("");
+		$('#overlay_preview').hide().empty();
+		if (o && o.properties && o.properties.length > 0) {
+			$.each(o.properties, function (i, p) {
+				$key.append($('<option></option>').val(p).text(p));
+				$label.append($('<option></option>').val(p).text(p));
+			});
+			$key.val(o.keyProperty);
+			$label.val(o.labelProperty || o.keyProperty);
+			$('.overlay_props').show();
+			showOverlayPreview(o.id);
+		} else {
+			$('.overlay_props').hide();
+		}
+	}
+
+	function saveOverlay() {
+		var id = $('#overlay_id').val(),
+			name = $('#overlay_name').val(),
+			file = $('#overlay_file')[0].files[0],
+			formData = new FormData();
+
+		if (!name) {
+			$('#overlay_alert').show().text(localise.set["msg_val_nm"]);
+			return;
+		}
+		if (id <= 0 && !file) {
+			$('#overlay_alert').show().text(localise.set["sr_ov_file"]);
+			return;
+		}
+		formData.append('id', id);
+		formData.append('name', name);
+		formData.append('description', $('#overlay_description').val());
+		if ($('.overlay_props').is(':visible')) {
+			formData.append('keyProperty', $('#overlay_key').val() || "");
+			formData.append('labelProperty', $('#overlay_label').val() || "");
+		}
+		if (file) {
+			formData.append('file', file);
+		}
+
+		$('#overlay_alert').hide().text("");
+		$('#saveOverlay').prop('disabled', true);
+		addHourglass();
+		$.ajax({
+			type: "POST",
+			url: "/surveyKPI/shared/overlays",
+			data: formData,
+			dataType: 'json',
+			processData: false,
+			contentType: false,
+			cache: false,
+			success: function (o) {
+				removeHourglass();
+				$('#saveOverlay').prop('disabled', false);
+				getOverlays();
+				if (id <= 0 && o && o.id) {
+					// Show the new overlay's properties so the name and label can be chosen
+					gOverlays.push(o);
+					editOverlay(gOverlays.length - 1);
+				} else {
+					window.bsModalHide('#addOverlayPopup');
+				}
+			},
+			error: function (xhr) {
+				removeHourglass();
+				$('#saveOverlay').prop('disabled', false);
+				if (xhr.readyState == 0 || xhr.status == 0) {
+					return;  // Not an error
+				}
+				$('#overlay_alert').show().text(xhr.status === 409 ? localise.set["sr_ov_dup"]
+					: (localise.set["c_error"] + ": " + (xhr.responseText || xhr.status)));
+			}
+		});
+	}
+
+	function deleteOverlay(id) {
+		addHourglass();
+		$.ajax({
+			type: "DELETE",
+			url: "/surveyKPI/shared/overlays/" + encodeURIComponent(id),
+			success: function () {
+				removeHourglass();
+				getOverlays();
+			},
+			error: function (xhr) {
+				removeHourglass();
+				if (xhr.readyState == 0 || xhr.status == 0) {
+					return;  // Not an error
+				}
+				alert(localise.set["msg_err_del"] + " " + xhr.status);
+			}
+		});
+	}
+
+	/*
+	 * Draw an overlay's polygons as an SVG, each named by its label when hovered
+	 */
+	function showOverlayPreview(id) {
+		$.ajax({
+			url: "/surveyKPI/shared/overlays/" + encodeURIComponent(id) + "/features",
+			dataType: 'json',
+			cache: false,
+			success: function (fc) {
+				var ns = "http://www.w3.org/2000/svg",
+					minX = 180, minY = 90, maxX = -180, maxY = -90,
+					features = (fc && fc.features) || [],
+					rings = function (g) {
+						if (!g) { return []; }
+						if (g.type === "Polygon") { return g.coordinates; }
+						if (g.type === "MultiPolygon") { return [].concat.apply([], g.coordinates); }
+						return [];
+					},
+					svg, w = 700, h = 350, scale, cosLat;
+
+				$.each(features, function (i, f) {
+					$.each(rings(f.geometry), function (j, ring) {
+						$.each(ring, function (k, c) {
+							minX = Math.min(minX, c[0]); maxX = Math.max(maxX, c[0]);
+							minY = Math.min(minY, c[1]); maxY = Math.max(maxY, c[1]);
+						});
+					});
+				});
+				if (features.length === 0 || maxX <= minX || maxY <= minY) {
+					return;
+				}
+				cosLat = Math.cos((minY + maxY) / 2 * Math.PI / 180);
+				scale = Math.min(w / ((maxX - minX) * cosLat), h / (maxY - minY));
+				svg = document.createElementNS(ns, "svg");
+				svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+				svg.setAttribute("width", "100%");
+				$.each(features, function (i, f) {
+					var d = "",
+						path = document.createElementNS(ns, "path"),
+						title = document.createElementNS(ns, "title");
+					$.each(rings(f.geometry), function (j, ring) {
+						$.each(ring, function (k, c) {
+							d += (k === 0 ? "M" : "L") + ((c[0] - minX) * cosLat * scale).toFixed(1) + " "
+								+ ((maxY - c[1]) * scale).toFixed(1);
+						});
+						d += "Z";
+					});
+					path.setAttribute("d", d);
+					path.setAttribute("fill", "hsl(" + ((i * 47) % 360) + ",55%,75%)");
+					path.setAttribute("stroke", "#555");
+					path.setAttribute("stroke-width", "0.5");
+					title.textContent = (f.properties && (f.properties.label || f.properties.key)) || "";
+					path.appendChild(title);
+					svg.appendChild(path);
+				});
+				$('#overlay_preview').empty().append(svg).show();
 			}
 		});
 	}

@@ -3422,7 +3422,8 @@ function formItemsURL(form, getFeatures, mustHaveGeom, start_key, rec_limit, bBa
 }
 
 /*
- * The parameters that group a map's records by region, grid:{id}, shape:{survey ident}:{question}:{label question}
+ * The parameters that group a map's records by region, grid:{id}, overlay:{id}:{match question},
+ * shape:{survey ident}:{question}:{label question}
  * or, saved before polygons could come from another survey of the bundle, shape:{question}:{label question}
  * Other values, such as the table names regions used to have, group nothing
  */
@@ -3431,6 +3432,9 @@ function regionParams(region) {
 		survey, question, label;
 	if(parts[0] === "grid" && /^[0-9]+$/.test(parts[1])) {
 		return "&regionId=" + parts[1];
+	} else if(parts[0] === "overlay" && /^[0-9]+$/.test(parts[1])) {
+		// overlay:{id}:{question matched to the overlay's names}, matched by location without a question
+		return "&regionOverlay=" + parts[1] + (parts[2] ? "&regionMatch=" + encodeURIComponent(parts[2]) : "");
 	} else if(parts[0] === "shape") {
 		if(parts.length >= 4) {
 			survey = parts[1];
