@@ -203,6 +203,8 @@ define({
     "c_rak": "Replace API key",
     "c_cftk": "Create FieldTask Key",
     "c_rftk": "Replace FieldTask Key",
+    "c_tok_never_lc": "never",
+    "c_tok_app_exists": "A FieldTask key is active. Created %s1, last used %s2. It cannot be shown again - replace it to get a new QR code.",
     "c_reset": "Reset",
     "c_en": "Enable",
     "c_dis": "Disable",

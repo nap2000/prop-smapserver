@@ -199,6 +199,8 @@ define({
     "c_rak": "Remplacer la clé d'API",
     "c_cftk": "Créer une clé FieldTask",
     "c_rftk": "Remplacer la clé FieldTask",
+    "c_tok_never_lc": "jamais",
+    "c_tok_app_exists": "Une clé FieldTask est active. Créée le %s1, dernière utilisation %s2. Elle ne peut plus être affichée - remplacez-la pour obtenir un nouveau code QR.",
     "c_reset": "Reset",
     "c_en": "Activer",
     "c_dis": "Disable",

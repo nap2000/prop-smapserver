@@ -2494,13 +2494,22 @@ const moment = window.moment;
 			$('#appKeyQR').empty();
 			$('#appKey').text("");
 			if(data.prefix) {
-				$('#appKeyStatus').text(data.prefix + "\u2026");
+				var msg = localise.set["c_tok_app_exists"]
+					.replace("%s1", appKeyDate(data.created))
+					.replace("%s2", data.last_used ? appKeyDate(data.last_used) : localise.set["c_tok_never_lc"]);
+				$('#appKeyStatus').text(msg);		// text() - values are not html
 				$('#createKey').text(localise.set["c_rftk"]);
 			} else {
 				$('#appKeyStatus').text(localise.set["c_none"]);
 				$('#createKey').text(localise.set["c_cftk"]);
 			}
 		}
+	}
+
+	// Server sends an ISO instant; show it in the browser's local time
+	function appKeyDate(iso) {
+		var d = iso ? new Date(iso) : null;
+		return (d && !isNaN(d.getTime())) ? d.toLocaleString() : "?";
 	}
 
 	// Return true if the item with the name is in the list
