@@ -1787,13 +1787,6 @@ define({
     "sr_rh": "Resource History",
 
     // languages
-    "ar": "Arabic",
-    "en": "English",
-    "fr": "French",
-    "hi": "Hindi",
-    "pt": "Portuguese",
-    "uk": "Ukrainian",
-    "es": "Spanish",
 
     // Notifications
     "n_wf": "Web Form",

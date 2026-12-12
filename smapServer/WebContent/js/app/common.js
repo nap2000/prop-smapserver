@@ -525,7 +525,7 @@ function updateUserDetails(data, getOrganisationsFn, getEnterprisesFn, getServer
 			$('#me_edit_form')[0].reset();
 			$('#reset_me_password_fields').removeClass('d-none').show();
 			$('#password_me_fields').hide();
-			addLanguageOptions($('.language_select'), data.language);
+			addLanguageOptions($('#me_language'), data.language);
 			addOrganisationOptions($('.organisation_select'), data.o_id, data.orgs);
 			$('#me_name').val(data.name);
 			$('#me_email').val(data.email);
@@ -543,7 +543,7 @@ function updateUserDetails(data, getOrganisationsFn, getEnterprisesFn, getServer
 
 			$('#reset_me_password_fields').removeClass('d-none').show();
 			$('#password_me_fields').hide();
-			addLanguageOptions($('.language_select'), data.language);
+			addLanguageOptions($('#me_language'), data.language);
 			addOrganisationOptions($('.organisation_select'), data.o_id, data.orgs);
 			$('#me_name').val(data.name);
 			$('#me_email').val(data.email);
@@ -766,47 +766,32 @@ function hideModules(hidden) {
 	});
 }
 
+/*
+ * Each language is named in its own language, whatever the current locale, so that
+ * someone who cannot read the current language can still find their own.
+ */
 function addLanguageOptions($elem, current) {
 
 	var h = [],
 		idx = -1,
 		i,
 		languages = [
-			{
-				locale: "ar",
-				name: "Arabic"
-			},
-			{
-				locale: "en",
-				name: "English"
-			},
-			{
-				locale: "fr",
-				name: "French"
-			},
-			{
-				locale: "hi",
-				name: "Hindi"
-			},
-			{
-				locale: "pt",
-				name: "Portugese"
-			},
-			{
-				locale: "es",
-				name: "Spanish"
-			},
-			{
-				locale: "uk",
-				name: "Ukrainian"
-			}
+			{ locale: "ar", name: "العربية" },
+			{ locale: "en", name: "English" },
+			{ locale: "es", name: "Español" },
+			{ locale: "fr", name: "Français" },
+			{ locale: "hi", name: "हिन्दी" },
+			{ locale: "pt", name: "Português" },
+			{ locale: "uk", name: "Українська" }
 		];
 
 	for(i = 0; i < languages.length; i++) {
 		h[++idx] = '<option value="';
 		h[++idx] = languages[i].locale;
+		h[++idx] = '" lang="';
+		h[++idx] = languages[i].locale;
 		h[++idx] = '">';
-		h[++idx] = localise.set[languages[i].locale];
+		h[++idx] = htmlEncode(languages[i].name);
 		h[++idx] = '</option>';
 	}
 	$elem.html(h.join(''));
