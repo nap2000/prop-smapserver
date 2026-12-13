@@ -61,23 +61,7 @@ import {
 	        setupUserProfile();
             localise.setlang();		// Localise HTML
 
-            /*
-             * Add response to custom menus id they are enabled
-             */
-            $('#customEntries').click(function() {
-                checkLoggedIn(function() {
-                    var url = "/customApi/bps/usage";
-                    url += addCacheBuster(url);
-                    window.location.href = url;
-                })
-	    });
-            $('#customOffences').click(function() {
-                checkLoggedIn(function() {
-                    var url = "/customApi/bps/offences/pivot";
-                    url += addCacheBuster(url);
-                    window.location.href = url;
-                })
-            });
+            getModules();
 
             /*
              * Add functionality to control buttons
@@ -489,6 +473,36 @@ import {
             }
 
             getSurveys(globals.gCurrentProject);			// Get surveys
+        }
+
+        /*
+         * List the external modules the user can open in the Modules menu
+         * The menu stays hidden when there are none
+         */
+        function getModules() {
+            $.ajax({
+                url: '/surveyKPI/modules',
+                dataType: 'json',
+                cache: false,
+                success: function(modules) {
+                    var $list = $('#m_ext_modules_list');
+                    $list.empty();
+                    if(Array.isArray(modules) && modules.length > 0) {
+                        modules.forEach(function(m) {
+                            $('<a class="dropdown-item"></a>')
+                                .attr('href', m.url)
+                                .text(m.name)
+                                .appendTo($list);
+                        });
+                        $('#m_ext_modules').removeClass('d-none');
+                    }
+                },
+                error: function(xhr, textStatus, err) {
+                    if(xhr.readyState != 0 && xhr.status != 0) {
+                        console.log("Error: Failed to get list of modules: " + err);
+                    }
+                }
+            });
         }
 
         /*

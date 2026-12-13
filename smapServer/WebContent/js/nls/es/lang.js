@@ -38,6 +38,7 @@ define(
     "m_attach": "Cargar adjuntos",
     "m_modules": "Modulos",
     "m_lr": "Reportes locales",
+    "m_ext_modules": "Módulos",
     "m_open": "Abrir",
     "m_new": "Nuevo",
     "m_import": "Importar",
