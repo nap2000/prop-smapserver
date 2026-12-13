@@ -685,7 +685,8 @@ function updateUserDetails(data, getOrganisationsFn, getEnterprisesFn, getServer
 		$('#my_signature').attr("src", "/surveyKPI/file/" + data.signature + "/users?type=sig");
 	}
 
-	// Hide the modules an administrator has hidden from this user
+	// Add the external modules this user can open, then hide the modules an administrator has hidden from this user
+	addExternalModules();
 	hideModules(data.hidden_modules);
 
 	// Hide any menus that have been disabled by custom java scripts
@@ -737,6 +738,46 @@ function moduleAllowed(name, groupIds) {
 		}
 	}
 	return false;
+}
+
+/*
+ * External modules are deployed separately from the core but are offered like any other module: in the
+ * Modules menu on every page, and in the menu bar on the home page.  The server lists only the running
+ * modules that the user's security groups allow.
+ */
+var gExternalModulesRequested = false;
+function addExternalModules() {
+	if(gExternalModulesRequested) {
+		return;
+	}
+	gExternalModulesRequested = true;
+
+	$.ajax({
+		url: "/surveyKPI/modules",
+		dataType: "json",
+		cache: false,
+		success: function(modules) {
+			if(!Array.isArray(modules)) {
+				return;
+			}
+			var $menu = $('[aria-labelledby="m_modules"]'),
+				$homeBar = $('#logout.nav-item');
+
+			modules.forEach(function(m) {
+				var $link = $('<a></a>').attr('href', m.url).text(m.name);
+				if($menu.length) {
+					$link.addClass('dropdown-item ext_module').appendTo($menu);
+				} else if($homeBar.length) {
+					$('<li class="nav-item ext_module"></li>').append($link.addClass('nav-link')).insertBefore($homeBar);
+				}
+			});
+		},
+		error: function(xhr, textStatus, err) {
+			if(xhr.readyState != 0 && xhr.status != 0) {
+				console.log("Error: Failed to get list of external modules: " + err);
+			}
+		}
+	});
 }
 
 /*

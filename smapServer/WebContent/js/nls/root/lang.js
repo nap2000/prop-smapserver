@@ -37,7 +37,6 @@ define({
     "m_attach": "Load Attachments",
     "m_modules": "Modules",
     "m_lr": "Local Reports",
-    "m_ext_modules": "Modules",
     "m_open": "Open",
     "m_new": "New",
     "m_import": "Import",

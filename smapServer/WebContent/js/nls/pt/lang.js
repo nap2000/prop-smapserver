@@ -37,7 +37,6 @@ define({
     "m_attach": "Carregar Anexos",
     "m_modules": "Módulos",
     "m_lr": "Relatórios locais",
-    "m_ext_modules": "Módulos",
     "m_open": "Abrir",
     "m_new": "Novo",
     "m_import": "Importar",

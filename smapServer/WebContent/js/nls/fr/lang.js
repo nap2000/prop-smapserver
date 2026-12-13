@@ -37,7 +37,6 @@ define({
     "m_attach": "Charger Pièces Jointes",
     "m_modules": "Modules",
     "m_lr": "Rapports locaux",
-    "m_ext_modules": "Modules",
     "m_open": "Ouvrir",
     "m_new": "Nouveau",
     "m_import": "Importer",
