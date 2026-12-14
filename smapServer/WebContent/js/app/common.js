@@ -710,7 +710,8 @@ var gModules = [
 	{name: "locations", lang: "m_locations", pages: ["/app/userTrail.html"]},
 	{name: "operations", lang: "m_operations", pages: ["/app/operations.html"]},
 	{name: "billing", lang: "m_billing", pages: ["/app/fieldManager/billing.html"]},
-	{name: "privacy", lang: "m_privacy", pages: ["/app/fieldManager/privacy.html"]}
+	{name: "privacy", lang: "m_privacy", pages: ["/app/fieldManager/privacy.html"]},
+	{name: "ingest", lang: "m_ingest", pages: ["/app/ingest.html"]}
 ];
 
 /*
@@ -718,7 +719,8 @@ var gModules = [
  */
 var gModuleGroups = {
 	edit: [1, 2], admin: [1, 2], webforms: [], console: [1, 2, 5], analysis: [2, 7], workflow: [1, 2, 5, 11],
-	mailouts: [1, 2], api: [1, 2], reports: [1, 2, 5, 11], locations: [1, 2], operations: [1], billing: [4, 8, 1], privacy: [16]
+	mailouts: [1, 2], api: [1, 2], reports: [1, 2, 5, 11], locations: [1, 2], operations: [1], billing: [4, 8, 1], privacy: [16],
+	ingest: [1, 17]
 };
 
 /*
