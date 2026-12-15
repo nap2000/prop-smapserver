@@ -605,6 +605,8 @@ function updateUserDetails(data, getOrganisationsFn, getEnterprisesFn, getServer
 				globals.gIsDpo = true;
 			} else if(groups[i].id === globals.GROUP_MCP_ACCESS) {
 				globals.gIsMcp = true;
+			} else if(groups[i].id === globals.GROUP_TEMPLATE_SUBMIT) {
+				globals.gIsTemplateSubmit = true;
 			}
 		}
 	}
@@ -685,7 +687,9 @@ function updateUserDetails(data, getOrganisationsFn, getEnterprisesFn, getServer
 		$('#my_signature').attr("src", "/surveyKPI/file/" + data.signature + "/users?type=sig");
 	}
 
-	// Add the external modules this user can open, then hide the modules an administrator has hidden from this user
+	// Add the core modules that are not in every page's menu, the external modules this user can open,
+	// then hide the modules an administrator has hidden from this user
+	addIngestModule();
 	addExternalModules();
 	hideModules(data.hidden_modules);
 
@@ -740,6 +744,29 @@ function moduleAllowed(name, groupIds) {
 		}
 	}
 	return false;
+}
+
+/*
+ * The Ingest module is added to the Modules menu here rather than in each page, for administrators and for
+ * people who submit report files
+ */
+function addIngestModule() {
+	var page = "/app/ingest.html";
+	if(!(globals.gIsAdministrator || globals.gIsTemplateSubmit) || window.location.pathname === page) {
+		return;
+	}
+	var $menu = $('[aria-labelledby="m_modules"]'),
+		$homeBar = $('#logout.nav-item'),
+		label = localise.set["m_ingest"] || "Ingest";
+	if($menu.length) {
+		if($menu.find('a[href="' + page + '"]').length === 0) {
+			$('<a class="dropdown-item"></a>').attr('href', page).text(label).appendTo($menu);
+		}
+	} else if($homeBar.length && $('.navbar-nav a[href="' + page + '"]').length === 0) {
+		$('<li class="nav-item"></li>')
+			.append($('<a class="nav-link"></a>').attr('href', page).text(label))
+			.insertBefore($homeBar);
+	}
 }
 
 /*
@@ -1392,6 +1419,7 @@ function getLoggedInUser(callback, getAll, getProjects, getOrganisationsFn, hide
 
 	globals.gIsAdministrator = false;
 	globals.gIsDpo = false;
+	globals.gIsTemplateSubmit = false;
 
 	addHourglass();
 	$.ajax({

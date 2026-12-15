@@ -72,6 +72,7 @@ import localise from "./localise.js";
         gIsServerOwner: false,
         gIsConsoleAdmin: false,
         gIsMcp: false,
+        gIsTemplateSubmit: false,
         gViewData: false,
 	    gManageTasks: false,
         gBillingData: false,
