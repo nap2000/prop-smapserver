@@ -1450,6 +1450,8 @@ define({
     "u_keep_log_archive_years_help": "As entradas arquivadas são depois eliminadas. 0 mantém-nas para sempre.",
     "u_keep_trail_days": "Dias de conservação dos trajetos dos utilizadores",
     "u_keep_trail_days_help": "Localizações registadas pelos trajetos de utilizador do FieldTask. De 1 a 3650 dias.",
+    "u_keep_report_days": "Dias de conservação dos ficheiros de relatório",
+    "u_keep_report_days_help": "Ficheiros enviados para o módulo Ingest. O registo de cada envio mantém-se. 0 conserva os ficheiros para sempre, até 3650 dias.",
     "u_self_registration": "Permitir que qualquer pessoa registe uma nova organização",
     "u_mcp": "Servidor MCP",
     "m_mcp_access": "Acesso IA",
@@ -2287,6 +2289,7 @@ define({
     "ing_key": "Chave",
     "ing_action": "Ação",
     "ing_values": "Valores",
+    "ing_file_removed": "ficheiro removido",
     "ing_update": "Atualizar",
     "ing_create": "Criar"
 });

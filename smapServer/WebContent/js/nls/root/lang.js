@@ -1488,6 +1488,8 @@ define({
     "u_keep_log_archive_years_help": "Archived entries are then deleted. 0 keeps them for ever.",
     "u_keep_trail_days": "Days user trail points are kept",
     "u_keep_trail_days_help": "Locations recorded by FieldTask user trails. 1 to 3650 days.",
+    "u_keep_report_days": "Days report files are kept",
+    "u_keep_report_days_help": "Files sent to the Ingest module. The record of each upload stays. 0 keeps files for ever, up to 3650 days.",
     "u_self_registration": "Allow anyone to register a new organisation",
     "u_mcp": "MCP Server",
     "m_mcp_access": "AI access",
@@ -2383,6 +2385,7 @@ define({
     "ing_key": "Key",
     "ing_action": "Action",
     "ing_values": "Values",
+    "ing_file_removed": "file removed",
     "ing_update": "Update",
     "ing_create": "Create"
 });

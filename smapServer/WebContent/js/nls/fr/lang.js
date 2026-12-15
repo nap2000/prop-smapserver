@@ -1450,6 +1450,8 @@ define({
     "u_keep_log_archive_years_help": "Les entrées archivées sont ensuite supprimées. 0 les conserve indéfiniment.",
     "u_keep_trail_days": "Jours de conservation des traces des utilisateurs",
     "u_keep_trail_days_help": "Positions enregistrées par les traces utilisateur de FieldTask. De 1 à 3650 jours.",
+    "u_keep_report_days": "Jours de conservation des fichiers de rapport",
+    "u_keep_report_days_help": "Fichiers envoyés au module Ingest. L'historique de chaque envoi est conservé. 0 conserve les fichiers pour toujours, jusqu'à 3650 jours.",
     "u_self_registration": "Permettre à chacun d'enregistrer une nouvelle organisation",
     "u_mcp": "Serveur MCP",
     "m_mcp_access": "Accès IA",
@@ -2288,6 +2290,7 @@ define({
     "ing_key": "Clé",
     "ing_action": "Action",
     "ing_values": "Valeurs",
+    "ing_file_removed": "fichier supprimé",
     "ing_update": "Mise à jour",
     "ing_create": "Création"
 });

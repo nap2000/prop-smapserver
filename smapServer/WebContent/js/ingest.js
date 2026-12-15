@@ -161,8 +161,14 @@ function showUploads(uploads) {
 	uploads.forEach(function (u) {
 		var $tr = $('<tr></tr>').attr('data-id', u.id);
 		$tr.append($('<td></td>').text(localTime(u.uploadTime)));
-		$tr.append($('<td></td>').append(
-			$('<a></a>').attr('href', API + '/uploads/' + u.id + '/file').text(u.fileName || "")));
+		var $name = $('<td></td>');
+		if (u.fileKept) {
+			$name.append($('<a></a>').attr('href', API + '/uploads/' + u.id + '/file').text(u.fileName || ""));
+		} else {
+			$name.text(u.fileName || "").append(' ',
+				$('<span class="text-muted small"></span>').text("(" + text("ing_file_removed", "file removed") + ")"));
+		}
+		$tr.append($name);
 		$tr.append($('<td></td>').text(u.mappingName ? u.mappingName + (u.mappingVersion ? " (" + u.mappingVersion + ")" : "") : ""));
 		if (gIsAdmin) {
 			$tr.append($('<td></td>').text(u.user || ""));
@@ -234,7 +240,7 @@ function showUpload(id) {
 		var errors = u.errors || [];
 		$('#ing_upload_errors_table').toggle(errors.length > 0);
 		showErrors($('#ing_upload_errors'), errors);
-		$('#ing_upload_download').attr('href', API + '/uploads/' + u.id + '/file');
+		$('#ing_upload_download').attr('href', API + '/uploads/' + u.id + '/file').toggle(!!u.fileKept);
 		bootstrap.Modal.getOrCreateInstance(document.getElementById('ing_upload_popup')).show();
 	}).catch(showFailure);
 }

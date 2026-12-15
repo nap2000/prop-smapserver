@@ -1452,6 +1452,8 @@ define({
     "u_keep_log_archive_years_help": "फिर संग्रहीत प्रविष्टियाँ हटा दी जाती हैं। 0 उन्हें हमेशा रखता है।",
     "u_keep_trail_days": "उपयोगकर्ता ट्रेल बिंदु रखने के दिन",
     "u_keep_trail_days_help": "FieldTask उपयोगकर्ता ट्रेल द्वारा दर्ज स्थान। 1 से 3650 दिन।",
+    "u_keep_report_days": "रिपोर्ट फ़ाइलें रखने के दिन",
+    "u_keep_report_days_help": "Ingest मॉड्यूल को भेजी गई फ़ाइलें। हर अपलोड का रिकॉर्ड बना रहता है। 0 फ़ाइलों को हमेशा के लिए रखता है, अधिकतम 3650 दिन।",
     "u_self_registration": "किसी को भी नया संगठन पंजीकृत करने दें",
     "u_mcp": "MCP सर्वर",
     "m_mcp_access": "AI पहुँच",
@@ -2289,6 +2291,7 @@ define({
     "ing_key": "कुंजी",
     "ing_action": "कार्रवाई",
     "ing_values": "मान",
+    "ing_file_removed": "फ़ाइल हटा दी गई",
     "ing_update": "अपडेट करें",
     "ing_create": "बनाएँ"
 });

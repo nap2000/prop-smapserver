@@ -1450,6 +1450,8 @@ define({
     "u_keep_log_archive_years_help": "تُحذف الإدخالات المؤرشفة بعدها. 0 يحتفظ بها دائماً.",
     "u_keep_trail_days": "أيام الاحتفاظ بنقاط مسارات المستخدمين",
     "u_keep_trail_days_help": "المواقع التي تسجلها مسارات مستخدمي FieldTask. من 1 إلى 3650 يوماً.",
+    "u_keep_report_days": "أيام الاحتفاظ بملفات التقارير",
+    "u_keep_report_days_help": "الملفات المرسلة إلى وحدة Ingest. يبقى سجل كل رفع. القيمة 0 تحتفظ بالملفات إلى الأبد، حتى 3650 يومًا.",
     "u_self_registration": "السماح لأي شخص بتسجيل منظمة جديدة",
     "u_mcp": "خادم MCP",
     "m_mcp_access": "وصول الذكاء الاصطناعي",
@@ -2288,6 +2290,7 @@ define({
     "ing_key": "المفتاح",
     "ing_action": "الإجراء",
     "ing_values": "القيم",
+    "ing_file_removed": "تمت إزالة الملف",
     "ing_update": "تحديث",
     "ing_create": "إنشاء"
 });

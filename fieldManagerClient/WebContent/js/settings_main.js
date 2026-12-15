@@ -952,6 +952,7 @@ const moment = window.moment;
 		$('#s_keep_view_log_days').val(data.keep_view_log_days || 100);
 		$('#s_keep_log_archive_years').val(typeof data.keep_log_archive_years === 'number' ? data.keep_log_archive_years : 7);
 		$('#s_keep_trail_days').val(data.keep_trail_days || 100);
+		$('#s_keep_report_days').val(typeof data.keep_report_days === 'number' ? data.keep_report_days : 365);
 		$('#s_self_registration').prop('checked', data.self_registration);
 		$('#s_mcp_enabled').prop('checked', data.mcp_enabled);
 		$('#s_mcp_client_registration').val(data.mcp_client_registration || 'cimd+dcr');
@@ -1009,6 +1010,7 @@ const moment = window.moment;
 				keep_view_log_days: intOr($('#s_keep_view_log_days').val(), 100),
 				keep_log_archive_years: intOr($('#s_keep_log_archive_years').val(), 7),
 				keep_trail_days: intOr($('#s_keep_trail_days').val(), 100),
+				keep_report_days: intOr($('#s_keep_report_days').val(), 365),
 				self_registration: $('#s_self_registration').prop('checked'),
 				mcp_enabled: $('#s_mcp_enabled').prop('checked'),
 				mcp_client_registration: $('#s_mcp_client_registration').val(),
