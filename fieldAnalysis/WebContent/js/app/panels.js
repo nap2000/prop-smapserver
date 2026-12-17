@@ -687,6 +687,10 @@ function setPanelType(type, idx, period, qId, subject_type) {
 	if(!globals.gIsAnalyst) {
 		$('.pfoot').hide();
 	}
+	// Deleting all the data is for administrators and security managers
+	if(!globals.gIsAdministrator && !globals.gIsSecurityAdministrator) {
+		$('.pfoot .tDelete').hide();
+	}
 
 }
 
