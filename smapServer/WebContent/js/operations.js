@@ -105,6 +105,8 @@ $(document).ready(function () {
 	});
 });
 
+var gHeldBundles = [];		// Bundles under legal hold
+
 function loadOverview(force) {
 	$('.hour_glass').show();
 	// Send the browser timezone so the backlog trend buckets by local day, not UTC.
@@ -117,7 +119,14 @@ function loadOverview(force) {
 			return resp.json();
 		})
 		.then(function (data) {
-			renderOverview(data);
+			// Bundles under legal hold are marked, the page is shown either way
+			return fetch('/surveyKPI/legalhold/bundles', { credentials: 'same-origin', cache: 'no-store' })
+				.then(function (r) { return r.ok ? r.json() : []; })
+				.catch(function () { return []; })
+				.then(function (held) {
+					gHeldBundles = held || [];
+					renderOverview(data);
+				});
 		})
 		.catch(function (err) {
 			console.error('Operations overview failed', err);
@@ -443,7 +452,9 @@ function renderBundles(bundles) {
 	bundles.forEach(function (b) {
 		const colour = RAG[b.rag] || RAG.none;
 		html += '<tr>' +
-			'<td><span class="badge me-1" style="background-color:' + colour + '">&nbsp;</span>' + esc(b.name) + '</td>' +
+			'<td><span class="badge me-1" style="background-color:' + colour + '">&nbsp;</span>' + esc(b.name) +
+				(gHeldBundles.indexOf(b.bundleIdent) >= 0 ? ' <span class="badge bg-danger"><i class="fas fa-lock" aria-hidden="true"></i> ' +
+					esc(localise.set["lh_held_short"]) + '</span>' : '') + '</td>' +
 			'<td class="text-end">' + esc(String(b.openCases)) + '</td>' +
 			'<td class="text-end">' + esc(String(b.stale)) + '</td>' +
 			'<td class="text-end">' + esc(String(b.unassigned)) + '</td>' +

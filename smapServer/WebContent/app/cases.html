@@ -90,7 +90,9 @@
 				<li id="settingsTab" class="nav-item restrict_role admin_role" role="presentation"><a href="#" class="active nav-link lang" data-lang="c_settings"></a></li>
 				<li id="keysTab" class="nav-item restrict_role admin_role" role="presentation"><a href="#" class="nav-link lang" data-lang="c_keys"></a></li>
 				<li id="alertsTab" class="nav-item restrict_role admin_role" role="presentation"><a href="#" class="nav-link lang" data-lang="c_alerts"></a></li>
+				<li id="peopleTab" class="nav-item restrict_role admin_role" role="presentation"><a href="#" class="nav-link lang" data-lang="pi_people"></a></li>
 				<li id="dhis2Tab" class="nav-item restrict_role admin_role" role="presentation"><a href="#" class="nav-link lang" data-lang="c_dhis2"></a></li>
+				<li id="holdTab" class="nav-item restrict_role security_role d-none" role="presentation"><a href="#" class="nav-link lang" data-lang="lh_title"></a></li>
 			</ul>
 
 		</div>
@@ -185,9 +187,48 @@
 								<div id="cms_multi_h" class="form-text lang" data-lang="cm_multi_h"></div>
 							</div>
 						</div>
+
+						<div class="form-group row mb-3">
+							<label for="cms_linkrefs" data-lang="cm_link_refs" class="lang col-sm-4 col-form-label"></label>
+							<div class="col-sm-8">
+								<div class="form-check form-switch mt-2">
+									<input type="checkbox" class="form-check-input" id="cms_linkrefs" aria-describedby="cms_linkrefs_h">
+								</div>
+								<div id="cms_linkrefs_h" class="form-text lang" data-lang="cm_link_refs_h"></div>
+							</div>
+						</div>
+
+						<div class="form-group row mb-3">
+							<label for="cms_rm" data-lang="cm_rm" class="lang col-sm-4 col-form-label"></label>
+							<div class="col-sm-8">
+								<input type="number" id="cms_rm" class="form-control" min="0" max="1200" step="1" aria-describedby="cms_rm_h">
+								<div id="cms_rm_h" class="form-text lang" data-lang="cm_rm_h"></div>
+							</div>
+						</div>
+						<div class="form-group row mb-3">
+							<label for="cms_ra" data-lang="cm_ra" class="lang col-sm-4 col-form-label"></label>
+							<div class="col-sm-8">
+								<select id="cms_ra" class="form-select" aria-describedby="cms_ra_h">
+									<option value="delete" class="lang" data-lang="cm_ra_del"></option>
+									<option value="anonymise" class="lang" data-lang="cm_ra_anon"></option>
+								</select>
+								<div id="cms_ra_h" class="form-text lang" data-lang="cm_ra_h"></div>
+								<div id="cms_rt_status" class="form-text"></div>
+							</div>
+						</div>
 						<div class="save_alert alert alert-success d-none" role="alert"></div>
 						<button type="button" id="saveSettings" class="btn btn-success lang" data-lang="c_save"></button>
 					</form>
+				</div>
+
+				<div id="peoplePanel" class="cmtab mt-4 d-none">
+					<p class="lang" data-lang="pi_roles_h"></p>
+					<div id="pr_nopii" class="alert alert-warning d-none lang" data-lang="pi_no_pii"></div>
+					<div id="pr_status" class="form-text mb-3"></div>
+					<div id="pr_roles"></div>
+					<div id="pr_msg" class="alert d-none" role="alert"></div>
+					<button type="button" id="pr_add" class="btn btn-outline-primary lang" data-lang="pi_add_role"></button>
+					<button type="button" id="pr_save" class="btn btn-success lang" data-lang="c_save"></button>
 				</div>
 
 				<div id="alertsPanel" class="cmtab mt-4 d-none">
@@ -203,6 +244,16 @@
 						</div>
 					</div>
 				</div>
+				<div id="holdPanel" class="cmtab mt-4 d-none">
+					<p class="text-muted lang" data-lang="lh_info"></p>
+					<div id="lh_msg" class="alert alert-danger d-none" role="alert"></div>
+					<div id="lh_table" class="table-responsive mb-3"></div>
+					<div id="lh_place_bundle" class="d-none">
+						<label for="lh_bundle_reason" class="form-label lang" data-lang="lh_reason_label"></label>
+						<textarea id="lh_bundle_reason" class="form-control mb-2" rows="3" maxlength="1000"></textarea>
+						<button type="button" id="lh_bundle_place" class="btn btn-danger lang" data-lang="lh_place_bundle"></button>
+					</div>
+				</div>
 				<div id="dhis2Panel" class="cmtab mt-4 d-none">
 
 					<p class="text-muted lang" data-lang="u_dh_exp_msg"></p>
@@ -216,7 +267,7 @@
 									<th class="lang" data-lang="c_period"></th>
 									<th class="lang" data-lang="c_records"></th>
 									<th class="lang" data-lang="c_enabled"></th>
-									<th></th>
+									<th><span class="visually-hidden lang" data-lang="c_action">Action</span></th>
 								</tr>
 							</thead>
 							<tbody id="dhis2_export_body"></tbody>
@@ -325,7 +376,7 @@
 									<th class="lang" data-lang="u_dh_aggregation"></th>
 									<th class="lang" data-lang="u_dh_data_element"></th>
 									<th class="lang" data-lang="u_dh_coc"></th>
-									<th></th>
+									<th><span class="visually-hidden lang" data-lang="c_action">Action</span></th>
 								</tr>
 							</thead>
 							<tbody id="dh_exp_items_body"></tbody>
@@ -380,6 +431,26 @@
 											<option class="lang" data-lang="d_day" value="days">day</option>
 										</select>
 									</div>
+								</div>
+							</div>
+						</div>
+
+						<div class="form-group row">
+							<label class="col-sm-4 col-form-label lang" data-lang="cm_since" for="cms_since"></label>
+							<div class="col-sm-8">
+								<select id="cms_since" class="form-select">
+									<option class="lang" data-lang="cm_since_start" value="start"></option>
+									<option class="lang" data-lang="cm_since_activity" value="activity"></option>
+								</select>
+								<div class="form-text lang" data-lang="cm_since_h"></div>
+							</div>
+						</div>
+
+						<div class="form-group row mb-3">
+							<div class="col-sm-8 offset-sm-4">
+								<div class="form-check">
+									<input class="form-check-input" type="checkbox" id="cms_unassigned">
+									<label class="form-check-label lang" data-lang="cm_unassigned" for="cms_unassigned"></label>
 								</div>
 							</div>
 						</div>

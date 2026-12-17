@@ -67,7 +67,8 @@ const moment = window.moment;
 		gOrgId,
 		gNumberIdx,
 		gPanel,
-		gNumbers = [];
+		gNumbers = [],
+		gExternalModules = [];	// Modules deployed separately from the core, hidden and started in like any other
 
 	$(document).ready(function() {
 
@@ -80,6 +81,7 @@ const moment = window.moment;
 		enableDebugging();
 
 		getProjects();
+		getExternalModules();
 		getLoggedInUser(userKnown, false, false, getOrganisations, false,
 			false, getEnterprises, undefined, getSMSNumbers);
 
@@ -1155,21 +1157,61 @@ const moment = window.moment;
 	 * Show the user dialog
 	 */
 	/*
+	 * Every registered external module, with the security groups that can open it
+	 */
+	function getExternalModules() {
+		$.ajax({
+			url: '/surveyKPI/modules/all',
+			dataType: 'json',
+			cache: false,
+			success: function(data) {
+				gExternalModules = Array.isArray(data) ? data : [];
+			},
+			error: function() {
+				gExternalModules = [];
+			}
+		});
+	}
+
+	/*
+	 * Core modules then external modules
+	 */
+	function userModules() {
+		return gModules.concat(gExternalModules.map(function(m) {
+			return {name: m.id, label: m.name, groupIds: m.groupIds || []};
+		}));
+	}
+
+	function canUseModule(m, groupIds) {
+		if(m.groupIds) {
+			return m.groupIds.some(function(id) {
+				return groupIds.indexOf(id) >= 0;
+			});
+		}
+		return moduleAllowed(m.name, groupIds);
+	}
+
+	function moduleLabel(m) {
+		return (m.lang && localise.set[m.lang]) || m.label || m.name;
+	}
+
+	/*
 	 * The modules of the Modules menu, each ticked when it is shown to the user, and the module the user starts in
 	 */
 	function showUserModules(user) {
 		var hidden = (user && user.hidden_modules ? user.hidden_modules : '').split(','),
+			modules = userModules(),
 			h = [],
 			idx = -1;
-		for(var i = 0; i < gModules.length; i++) {
-			var m = gModules[i];
+		for(var i = 0; i < modules.length; i++) {
+			var m = modules[i];
 			h[++idx] = '<div class="form-check ms-2">';
 			h[++idx] = '<input type="checkbox" class="form-check-input" id="user_modules_cb' + i + '" name="user_modules_cb" value="' + htmlEncode(m.name) + '"';
 			if(hidden.indexOf(m.name) < 0) {
 				h[++idx] = ' checked="checked"';
 			}
 			h[++idx] = '/> <label class="form-check-label" for="user_modules_cb' + i + '">';
-			h[++idx] = htmlEncode(localise.set[m.lang] || m.name);
+			h[++idx] = htmlEncode(moduleLabel(m));
 			h[++idx] = '</label></div>';
 		}
 		$('#user_modules').empty().append(h.join(''));
@@ -1194,6 +1236,7 @@ const moment = window.moment;
 			$admin = $('#user_modules input[value="admin"]'),
 			$start = $('#user_start_module'),
 			current = $start.data('start') || '',
+			modules = userModules(),
 			h = [],
 			idx = -1;
 
@@ -1203,17 +1246,17 @@ const moment = window.moment;
 			$admin.prop('disabled', false);
 		}
 
-		for(var j = 0; j < gModules.length; j++) {
-			$('#user_modules input[value="' + gModules[j].name + '"]').closest('.form-check')
-				.toggleClass('d-none', !moduleAllowed(gModules[j].name, groupIds));
+		for(var j = 0; j < modules.length; j++) {
+			$('#user_modules input[value="' + modules[j].name + '"]').closest('.form-check')
+				.toggleClass('d-none', !canUseModule(modules[j], groupIds));
 		}
 
 		h[++idx] = '<option value="">' + htmlEncode(localise.set["u_start_default"]) + '</option>';
-		for(var i = 0; i < gModules.length; i++) {
-			var m = gModules[i];
+		for(var i = 0; i < modules.length; i++) {
+			var m = modules[i];
 			var shown = $('#user_modules input[value="' + m.name + '"]').prop('checked');
-			if(shown && moduleAllowed(m.name, groupIds)) {
-				h[++idx] = '<option value="' + htmlEncode(m.name) + '">' + htmlEncode(localise.set[m.lang] || m.name) + '</option>';
+			if(shown && canUseModule(m, groupIds)) {
+				h[++idx] = '<option value="' + htmlEncode(m.name) + '">' + htmlEncode(moduleLabel(m)) + '</option>';
 			}
 		}
 		$start.empty().append(h.join(''));
@@ -1676,7 +1719,7 @@ const moment = window.moment;
 		h[++idx] = '<thead>';
 		h[++idx] = '<tr>';
 
-		h[++idx] = '<th></th>';
+		h[++idx] = '<th><span class="visually-hidden">' + localise.set["c_select"] + '</span></th>';
 
 		h[++idx] = '<th scope="col" style="text-align: center;">';
 		h[++idx] = localise.set["c_id"];
@@ -1857,7 +1900,7 @@ const moment = window.moment;
 		h[++idx] = '<caption>' + localise.set["c_projects"] + '</caption>';
 		h[++idx] = '<thead>';
 		h[++idx] = '<tr>';
-		h[++idx] = '<th></th>';
+		h[++idx] = '<th><span class="visually-hidden">' + localise.set["c_select"] + '</span></th>';
 		h[++idx] = '<th scope="col">';
 		h[++idx] = localise.set["c_id"];	// Project Id
 		h[++idx] = '</th>';
@@ -2494,13 +2537,22 @@ const moment = window.moment;
 			$('#appKeyQR').empty();
 			$('#appKey').text("");
 			if(data.prefix) {
-				$('#appKeyStatus').text(data.prefix + "\u2026");
+				var msg = localise.set["c_tok_app_exists"]
+					.replace("%s1", appKeyDate(data.created))
+					.replace("%s2", data.last_used ? appKeyDate(data.last_used) : localise.set["c_tok_never_lc"]);
+				$('#appKeyStatus').text(msg);		// text() - values are not html
 				$('#createKey').text(localise.set["c_rftk"]);
 			} else {
 				$('#appKeyStatus').text(localise.set["c_none"]);
 				$('#createKey').text(localise.set["c_cftk"]);
 			}
 		}
+	}
+
+	// Server sends an ISO instant; show it in the browser's local time
+	function appKeyDate(iso) {
+		var d = iso ? new Date(iso) : null;
+		return (d && !isNaN(d.getTime())) ? d.toLocaleString() : "?";
 	}
 
 	// Return true if the item with the name is in the list

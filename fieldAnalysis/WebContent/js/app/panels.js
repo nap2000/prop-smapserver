@@ -157,8 +157,8 @@ $(document).ready(function() {
 			view.groupQuestionId = -1;		// A map's records are located by its location question
 			view.groupQuestionText = "Location";
 			view.region = $('#settings_group').val() || "-1";
-			if(view.region.indexOf("shape:") === 0) {
-				view.region += ":" + ($('#settings_region_label').val() || "");
+			if(view.region.indexOf("shape:") === 0 || view.region.indexOf("overlay:") === 0) {
+				view.region += ":" + ($('#settings_region_label').val() || "");	// Label question, or for an overlay the question matched to its names
 			}
 		} else {
 			view.groupQuestionId = $('#settings_group option:selected').val();
@@ -686,6 +686,10 @@ function setPanelType(type, idx, period, qId, subject_type) {
 	// Hide footer buttons for non-analysts
 	if(!globals.gIsAnalyst) {
 		$('.pfoot').hide();
+	}
+	// Deleting all the data is for administrators and security managers
+	if(!globals.gIsAdministrator && !globals.gIsSecurityAdministrator) {
+		$('.pfoot .tDelete').hide();
 	}
 
 }

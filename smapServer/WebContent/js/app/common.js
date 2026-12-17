@@ -459,7 +459,7 @@ function addApiKeyPopup() {
 	h[++idx] = '<th>' + localise.set["c_created"] + '</th>';
 	h[++idx] = '<th>' + localise.set["c_tok_expires"] + '</th>';
 	h[++idx] = '<th>' + localise.set["c_tok_used"] + '</th>';
-	h[++idx] = '<th></th>';
+	h[++idx] = '<th><span class="visually-hidden">' + localise.set["c_action"] + '</span></th>';
 	h[++idx] = '</tr></thead>';
 	h[++idx] = '<tbody id="tokenList"></tbody>';
 	h[++idx] = '</table>';
@@ -525,7 +525,7 @@ function updateUserDetails(data, getOrganisationsFn, getEnterprisesFn, getServer
 			$('#me_edit_form')[0].reset();
 			$('#reset_me_password_fields').removeClass('d-none').show();
 			$('#password_me_fields').hide();
-			addLanguageOptions($('.language_select'), data.language);
+			addLanguageOptions($('#me_language'), data.language);
 			addOrganisationOptions($('.organisation_select'), data.o_id, data.orgs);
 			$('#me_name').val(data.name);
 			$('#me_email').val(data.email);
@@ -543,7 +543,7 @@ function updateUserDetails(data, getOrganisationsFn, getEnterprisesFn, getServer
 
 			$('#reset_me_password_fields').removeClass('d-none').show();
 			$('#password_me_fields').hide();
-			addLanguageOptions($('.language_select'), data.language);
+			addLanguageOptions($('#me_language'), data.language);
 			addOrganisationOptions($('.organisation_select'), data.o_id, data.orgs);
 			$('#me_name').val(data.name);
 			$('#me_email').val(data.email);
@@ -605,6 +605,8 @@ function updateUserDetails(data, getOrganisationsFn, getEnterprisesFn, getServer
 				globals.gIsDpo = true;
 			} else if(groups[i].id === globals.GROUP_MCP_ACCESS) {
 				globals.gIsMcp = true;
+			} else if(groups[i].id === globals.GROUP_TEMPLATE_SUBMIT) {
+				globals.gIsTemplateSubmit = true;
 			}
 		}
 	}
@@ -685,7 +687,10 @@ function updateUserDetails(data, getOrganisationsFn, getEnterprisesFn, getServer
 		$('#my_signature').attr("src", "/surveyKPI/file/" + data.signature + "/users?type=sig");
 	}
 
-	// Hide the modules an administrator has hidden from this user
+	// Add the core modules that are not in every page's menu, the external modules this user can open,
+	// then hide the modules an administrator has hidden from this user
+	addIngestModule();
+	addExternalModules();
 	hideModules(data.hidden_modules);
 
 	// Hide any menus that have been disabled by custom java scripts
@@ -709,7 +714,8 @@ var gModules = [
 	{name: "locations", lang: "m_locations", pages: ["/app/userTrail.html"]},
 	{name: "operations", lang: "m_operations", pages: ["/app/operations.html"]},
 	{name: "billing", lang: "m_billing", pages: ["/app/fieldManager/billing.html"]},
-	{name: "privacy", lang: "m_privacy", pages: ["/app/fieldManager/privacy.html"]}
+	{name: "privacy", lang: "m_privacy", pages: ["/app/fieldManager/privacy.html"]},
+	{name: "ingest", lang: "m_ingest", pages: ["/app/ingest.html"]}
 ];
 
 /*
@@ -717,7 +723,8 @@ var gModules = [
  */
 var gModuleGroups = {
 	edit: [1, 2], admin: [1, 2], webforms: [], console: [1, 2, 5], analysis: [2, 7], workflow: [1, 2, 5, 11],
-	mailouts: [1, 2], api: [1, 2], reports: [1, 2, 5, 11], locations: [1, 2], operations: [1], billing: [4, 8, 1], privacy: [16]
+	mailouts: [1, 2], api: [1, 2], reports: [1, 2, 5, 11], locations: [1, 2], operations: [1], billing: [4, 8, 1], privacy: [16],
+	ingest: [1, 17]
 };
 
 /*
@@ -737,6 +744,69 @@ function moduleAllowed(name, groupIds) {
 		}
 	}
 	return false;
+}
+
+/*
+ * The Ingest module is added to the Modules menu here rather than in each page, for administrators and for
+ * people who submit report files
+ */
+function addIngestModule() {
+	var page = "/app/ingest.html";
+	if(!(globals.gIsAdministrator || globals.gIsTemplateSubmit) || window.location.pathname === page) {
+		return;
+	}
+	var $menu = $('[aria-labelledby="m_modules"]'),
+		$homeBar = $('#logout.nav-item'),
+		label = localise.set["m_ingest"] || "Ingest";
+	if($menu.length) {
+		if($menu.find('a[href="' + page + '"]').length === 0) {
+			$('<a class="dropdown-item"></a>').attr('href', page).text(label).appendTo($menu);
+		}
+	} else if($homeBar.length && $('.navbar-nav a[href="' + page + '"]').length === 0) {
+		$('<li class="nav-item"></li>')
+			.append($('<a class="nav-link"></a>').attr('href', page).text(label))
+			.insertBefore($homeBar);
+	}
+}
+
+/*
+ * External modules are deployed separately from the core but are offered like any other module: in the
+ * Modules menu on every page, and in the menu bar on the home page.  The server lists only the running
+ * modules that the user's security groups allow.
+ */
+var gExternalModulesRequested = false;
+function addExternalModules() {
+	if(gExternalModulesRequested) {
+		return;
+	}
+	gExternalModulesRequested = true;
+
+	$.ajax({
+		url: "/surveyKPI/modules",
+		dataType: "json",
+		cache: false,
+		success: function(modules) {
+			if(!Array.isArray(modules)) {
+				return;
+			}
+			var $menu = $('[aria-labelledby="m_modules"]'),
+				$homeBar = $('#logout.nav-item');
+
+			modules.forEach(function(m) {
+				var $link = $('<a></a>').attr('href', m.url).text(m.name);
+				if($menu.length) {
+					$link.addClass('dropdown-item ext_module').appendTo($menu);
+				} else if($homeBar.length) {
+					$('<li class="nav-item ext_module"></li>').append($link.addClass('nav-link')).insertBefore($homeBar);
+				}
+			});
+		},
+		error: function(xhr, textStatus, err) {
+			if(xhr.readyState != 0 && xhr.status != 0) {
+				console.log("Error: Failed to get list of external modules: " + err);
+			}
+		}
+	});
 }
 
 /*
@@ -766,47 +836,32 @@ function hideModules(hidden) {
 	});
 }
 
+/*
+ * Each language is named in its own language, whatever the current locale, so that
+ * someone who cannot read the current language can still find their own.
+ */
 function addLanguageOptions($elem, current) {
 
 	var h = [],
 		idx = -1,
 		i,
 		languages = [
-			{
-				locale: "ar",
-				name: "Arabic"
-			},
-			{
-				locale: "en",
-				name: "English"
-			},
-			{
-				locale: "fr",
-				name: "French"
-			},
-			{
-				locale: "hi",
-				name: "Hindi"
-			},
-			{
-				locale: "pt",
-				name: "Portugese"
-			},
-			{
-				locale: "es",
-				name: "Spanish"
-			},
-			{
-				locale: "uk",
-				name: "Ukrainian"
-			}
+			{ locale: "ar", name: "العربية" },
+			{ locale: "en", name: "English" },
+			{ locale: "es", name: "Español" },
+			{ locale: "fr", name: "Français" },
+			{ locale: "hi", name: "हिन्दी" },
+			{ locale: "pt", name: "Português" },
+			{ locale: "uk", name: "Українська" }
 		];
 
 	for(i = 0; i < languages.length; i++) {
 		h[++idx] = '<option value="';
 		h[++idx] = languages[i].locale;
+		h[++idx] = '" lang="';
+		h[++idx] = languages[i].locale;
 		h[++idx] = '">';
-		h[++idx] = localise.set[languages[i].locale];
+		h[++idx] = htmlEncode(languages[i].name);
 		h[++idx] = '</option>';
 	}
 	$elem.html(h.join(''));
@@ -1364,6 +1419,7 @@ function getLoggedInUser(callback, getAll, getProjects, getOrganisationsFn, hide
 
 	globals.gIsAdministrator = false;
 	globals.gIsDpo = false;
+	globals.gIsTemplateSubmit = false;
 
 	addHourglass();
 	$.ajax({
@@ -3422,7 +3478,8 @@ function formItemsURL(form, getFeatures, mustHaveGeom, start_key, rec_limit, bBa
 }
 
 /*
- * The parameters that group a map's records by region, grid:{id}, shape:{survey ident}:{question}:{label question}
+ * The parameters that group a map's records by region, grid:{id}, overlay:{id}:{match question},
+ * shape:{survey ident}:{question}:{label question}
  * or, saved before polygons could come from another survey of the bundle, shape:{question}:{label question}
  * Other values, such as the table names regions used to have, group nothing
  */
@@ -3431,6 +3488,9 @@ function regionParams(region) {
 		survey, question, label;
 	if(parts[0] === "grid" && /^[0-9]+$/.test(parts[1])) {
 		return "&regionId=" + parts[1];
+	} else if(parts[0] === "overlay" && /^[0-9]+$/.test(parts[1])) {
+		// overlay:{id}:{question matched to the overlay's names}, matched by location without a question
+		return "&regionOverlay=" + parts[1] + (parts[2] ? "&regionMatch=" + encodeURIComponent(parts[2]) : "");
 	} else if(parts[0] === "shape") {
 		if(parts.length >= 4) {
 			survey = parts[1];

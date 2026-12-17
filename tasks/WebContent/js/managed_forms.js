@@ -85,6 +85,8 @@ import map from "./app/mapOL3";
 import * as actioncommon from "./app/actioncommon";
 import { showEditRecordForm } from "./app/actioncommon";
 import { showTimeline } from "./app/timeline";
+import { initCaseLinks, showCaseLinks } from "./app/caselinks";
+import { showCasePeople } from "./app/casepeople";
 import { addAnchors } from "../../../smapServer/WebContent/js/libs/commonReportFunctions";
 
 const $ = window.$;
@@ -445,6 +447,27 @@ localise.initLocale(gUserLocale).then(function () {
         $('#m_bulk_edit').click(function(e) {
             e.preventDefault();
             showBulkEdit();
+        });
+
+        /*
+         * Legal hold on the selected case
+         */
+        $('#m_hold').click(function(e) {
+            e.preventDefault();
+            showCaseHold();
+        });
+        $('#lh_place').click(function() {
+            var reason = $('#lh_reason').val().trim(),
+                rec = gTasks.gSelectedRecord;
+            if(!reason) {
+                $('#lh_msg').text(localise.set["lh_reason_req"]).removeClass('d-none');
+                return;
+            }
+            holdRequest('/surveyKPI/legalhold', { sId: globals.gCurrentSurvey, instanceid: rec.instanceid, reason: reason });
+        });
+        initCaseLinks();
+        $('#lh_release').click(function() {
+            holdRequest('/surveyKPI/legalhold/' + encodeURIComponent($(this).data('id')) + '/release', { reason: $('#lh_reason').val().trim() });
         });
 
         /*
@@ -846,7 +869,9 @@ localise.initLocale(gUserLocale).then(function () {
                 }, error: function (data, status) {
                     removeHourglass();
                     if(handleLogout(data)) {
-                        $('.re_alert').show().removeClass('alert-success').addClass('alert-danger').html(localise.set["msg_err_upd"] + data.responseText);
+                        // A 409 means somebody else changed an answer being saved since the record was opened
+                        $('.re_alert').show().removeClass('alert-success').addClass('alert-danger')
+                            .text(data.status === 409 ? data.responseText : localise.set["msg_err_upd"] + data.responseText);
                     }
                 }
             });
@@ -1521,9 +1546,94 @@ localise.initLocale(gUserLocale).then(function () {
     /*
      * Show the survey data along with the management columns
      */
+    /*
+     * Legal holds: whether the survey's bundle is held, and the dialog for a case
+     */
+    function showHoldStatus(sId) {
+        $('#hold_badge').addClass('d-none');
+        $.ajax({
+            url: '/surveyKPI/legalhold/status/' + encodeURIComponent(sId),
+            dataType: 'json',
+            cache: false,
+            success: function(status) {
+                if(status && status.bundle) {
+                    $('#hold_badge').removeClass('d-none');
+                }
+            }
+        });
+    }
+
+    function showCaseHold() {
+        var rec = gTasks.gSelectedRecord,
+            thread = rec._thread || rec.instanceid;
+        $('#lh_msg').addClass('d-none').text('');
+        $('#lh_reason').val('');
+        $('#lh_status').empty();
+        $('#lh_place, #lh_release').addClass('d-none');
+        addHourglass();
+        $.ajax({
+            url: '/surveyKPI/legalhold?sId=' + encodeURIComponent(globals.gCurrentSurvey) + '&tz=' + encodeURIComponent(globals.gTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone),
+            dataType: 'json',
+            cache: false,
+            success: function(holds) {
+                removeHourglass();
+                var caseHold, bundleHold;
+                (holds || []).forEach(function(h) {
+                    if(!h.thread) {
+                        bundleHold = h;
+                    } else if(h.thread === thread) {
+                        caseHold = h;
+                    }
+                });
+                if(bundleHold) {
+                    $('#lh_status').append($('<div class="alert alert-warning">').text(localise.set["lh_bundle_held"] + ': ' + bundleHold.reason));
+                }
+                if(caseHold) {
+                    $('#lh_status').append($('<div class="alert alert-danger">').text(localise.set["lh_case_held"] + ' '
+                        + caseHold.placedBy + ', ' + caseHold.placedAt + ': ' + caseHold.reason));
+                    $('#lh_release').data('id', caseHold.id).removeClass('d-none');
+                } else {
+                    $('#lh_status').append($('<div>').text(localise.set["lh_not_held"]));
+                    $('#lh_place').removeClass('d-none');
+                }
+                window.bsModalShow('#legalHoldDialog');
+            },
+            error: function(xhr) {
+                removeHourglass();
+                if(xhr.readyState == 0 || xhr.status == 0) {
+                    return;
+                }
+                alert(localise.set["c_error"] + ': ' + xhr.status);
+            }
+        });
+    }
+
+    function holdRequest(url, data) {
+        addHourglass();
+        $.ajax({
+            type: 'POST',
+            url: url,
+            data: data,
+            cache: false,
+            success: function() {
+                removeHourglass();
+                window.bsModalHide('#legalHoldDialog');
+                showHoldStatus(globals.gCurrentSurvey);
+            },
+            error: function(xhr) {
+                removeHourglass();
+                if(xhr.readyState == 0 || xhr.status == 0) {
+                    return;
+                }
+                $('#lh_msg').text(xhr.responseText || (localise.set["c_error"] + ': ' + xhr.status)).removeClass('d-none');
+            }
+        });
+    }
+
     function showManagedData(sId, callback, clearCache) {
 
         loadMultipleAssignees(globals.gCurrentSurvey);
+        showHoldStatus(globals.gCurrentSurvey);
 
         var groupSurvey,
             subForm,
@@ -1616,7 +1726,7 @@ localise.initLocale(gUserLocale).then(function () {
             h[++idx] = htmlEncode(headItem.displayName);
             h[++idx] = '</span>';
             h[++idx] = '</th>';
-            hfoot[++foot_idx] = '<th scope="col"></th>';
+            hfoot[++foot_idx] = '<th scope="col"><span class="visually-hidden">' + htmlEncode(headItem.displayName) + '</span></th>';
 
             if (headItem.hide) {
                 hiddenColumns.push(i);
@@ -2857,6 +2967,11 @@ localise.initLocale(gUserLocale).then(function () {
             // Show reference / de-reference controls based on the current user's reference state
             updateReferenceButtons(gTasks.gSelectedRecord.instanceid);
 
+            // Security managers can hold a case
+            if(globals.gIsSecurityAdministrator && !isSubFormView()) {
+                $('.hold_only').show();
+            }
+
             // Set up the record edit button if there is an oversight form
             var oversightIdent = $('#oversight_survey').val();
             if(oversightIdent && oversightIdent.length > 0) {
@@ -3404,7 +3519,7 @@ localise.initLocale(gUserLocale).then(function () {
         h[++idx] = '<th>' + htmlEncode(localise.set["cf_base"]) + '</th>';
         h[++idx] = '<th>' + htmlEncode(localise.set["cf_theirs"]) + '</th>';
         h[++idx] = '<th>' + htmlEncode(localise.set["cf_applied"]) + '</th>';
-        h[++idx] = '<th></th>';
+        h[++idx] = '<th><span class="visually-hidden">' + htmlEncode(localise.set["c_action"]) + '</span></th>';
         h[++idx] = '</tr></thead><tbody>';
 
         if(conflict.items) {
@@ -4223,6 +4338,10 @@ localise.initLocale(gUserLocale).then(function () {
         checkLoggedIn(function(){
             getSurveyRoles(globals.gCurrentSurvey, undefined, false, false);
             getRecordChanges(gTasks.gSelectedRecord);
+            showCaseLinks(globals.gCurrentSurvey, gTasks.gSelectedRecord.instanceid, globals.gTimezone, function() {
+                getRecordChanges(gTasks.gSelectedRecord);
+            });
+            showCasePeople(globals.gCurrentSurvey, gTasks.gSelectedRecord.instanceid, globals.gTimezone);
         });
 
         $('.overviewSection').hide();

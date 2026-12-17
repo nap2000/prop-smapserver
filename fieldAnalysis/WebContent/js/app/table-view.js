@@ -133,13 +133,17 @@ export function setTableSurvey(view) {
 	});
 
 	$selFoot.find('.tDelete').off().click(function() {
-		deleteAllTables(view.sId);
+		eraseCheck(view.sId, "delete", function() {
+			deleteAllTables(view.sId);
+		});
 	});
 
     $selFoot.find('.tRestore').off().click(function() {
-        if(restoreAllTables(view.sId, view.sName)) {
-			alert(localise.set["msg_restore_started"]);
-		}
+		eraseCheck(view.sId, "restore", function() {
+			if(restoreAllTables(view.sId, view.sName)) {
+				alert(localise.set["msg_restore_started"]);
+			}
+		});
     });
 
 	$selFoot.find('.tArchive').off().click(function() {
@@ -417,6 +421,38 @@ function importData() {
 				  $('#load_tasks_alert').show().removeClass('alert-success').addClass('alert-danger').html(msg);
 			  }
 		  }
+	});
+}
+
+/*
+ * Check the user can delete or restore the data before asking them to confirm
+ */
+function eraseCheck(sId, action, callback) {
+	addHourglass();
+	$.ajax({
+		url: "/surveyKPI/surveyResults/" + sId + "/erasecheck?action=" + encodeURIComponent(action),
+		cache: false,
+		dataType: 'text',
+		success: function (msg) {
+			removeHourglass();
+			if(handleLogout(msg)) {
+				if(msg && msg.length > 0) {
+					alert(msg);
+				} else {
+					callback();
+				}
+			}
+		},
+		error: function (xhr, textStatus, err) {
+			removeHourglass();
+			if(handleLogout(xhr.responseText)) {
+				if (xhr.readyState == 0 || xhr.status == 0) {
+					return;  // Not an error
+				} else {
+					alert(localise.set["error"] + " " + err);
+				}
+			}
+		}
 	});
 }
 

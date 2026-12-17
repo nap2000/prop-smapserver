@@ -141,6 +141,9 @@ function renderPeople(people) {
 		if (p.viaRole) {
 			how += (how ? ", " : "") + (l["ops_via_role"] || "via role %s1").replace("%s1", p.viaRole);
 		}
+		if (p.viaLink) {
+			how += (how ? ", " : "") + (l["ops_via_link"] || "via link from %s1").replace("%s1", p.viaLink);
+		}
 		html += '<tr>' +
 			'<td>' + esc(p.name || p.ident) + (p.name && p.name !== p.ident ? ' <span class="text-muted small">' + esc(p.ident) + '</span>' : '') + '</td>' +
 			'<td><span class="badge ' + (owner ? 'text-bg-primary' : 'text-bg-light border') + '">'

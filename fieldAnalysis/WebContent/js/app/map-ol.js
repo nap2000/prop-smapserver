@@ -25,7 +25,7 @@ import localise from "localise";
 import { addGoogleMapLayers, getGoogleMapApi, getMapboxDefault, getTrailData, htmlEncode } from "common";
 import { getEffectiveDateFilter } from "data";
 import { addLayer, addSharedMaps, zoomToData } from "./map-functions";
-import { getRegionLabelQuestions, regionLabelOf, regionLabelOptions, regionOptions, selectRegion, showSettings } from "./survey_control";
+import { getRegionLabelQuestions, isOverlay, regionLabelOf, regionLabelOptions, regionMatchOptions, regionOptions, selectRegion, showSettings } from "./survey_control";
 
 /*
  * Globals specifically for OpenLayers Use
@@ -357,7 +357,7 @@ export function addGridControls(idx, savePanel) {
 			'<label class="small">' + htmlEncode(localise.set["a_gb"]) + '</label>' +
 			'<select class="form-select form-select-sm region_select"></select>' +
 			'<div class="region_label_wrap mt-1" style="display:none;">' +
-				'<label class="small">' + htmlEncode(localise.set["a_region_label"]) + '</label>' +
+				'<label class="small region_label_title">' + htmlEncode(localise.set["a_region_label"]) + '</label>' +
 				'<select class="form-select form-select-sm region_label_select"></select>' +
 			'</div>' +
 		'</div>' +
@@ -375,9 +375,9 @@ export function addGridControls(idx, savePanel) {
 
 	$grids.find('.region_select').on('change', function() {
 		var region = $(this).val();
-		if(region.indexOf("shape:") === 0) {
-			showRegionLabels($grids, "");
-			region += ":";		// No label question yet
+		if(region.indexOf("shape:") === 0 || isOverlay(region)) {
+			showRegionLabels($grids, "", view.sId);
+			region += ":";		// No label question yet, an overlay is matched by location
 		} else {
 			$grids.find('.region_label_wrap').hide();
 		}
@@ -430,13 +430,19 @@ function saveRegion(view, region, savePanel) {
 /*
  * Show the questions that can label the selected polygons, they are in the survey that holds the polygons
  */
-function showRegionLabels($grids, label) {
-	getRegionLabelQuestions($grids.data("regions"), $grids.find('.region_select').val(), function(questions) {
+function showRegionLabels($grids, label, sId) {
+	var value = $grids.find('.region_select').val(),
+		overlay = isOverlay(value);
+	getRegionLabelQuestions($grids.data("regions"), value, function(questions) {
 		var $label = $grids.find('.region_label_select');
-		$label.empty().append(regionLabelOptions(questions));
+		$label.empty().append(overlay ? regionMatchOptions(questions) : regionLabelOptions(questions));
 		$label.val(label || "");
+		if(!$label.val()) {
+			$label.val("");
+		}
+		$grids.find('.region_label_title').text(localise.set[overlay ? "a_match_by" : "a_region_label"]);
 		$grids.find('.region_label_wrap').show();
-	});
+	}, sId);
 }
 
 function refreshGridList(view, $grids, savePanel) {
@@ -453,12 +459,12 @@ function refreshGridList(view, $grids, savePanel) {
 			$grids.data("regions", data);
 			$select.empty().append(regionOptions(data, view.sId));
 			selectRegion($select, region);
-			if(/^(grid|shape):/.test(region) && $select.val() === "-1") {
-				saveRegion(view, "-1", savePanel);		// The grid or polygon question has been deleted
+			if(/^(grid|shape|overlay):/.test(region) && $select.val() === "-1") {
+				saveRegion(view, "-1", savePanel);		// The grid, polygon question or overlay has been deleted
 				return;
 			}
-			if(region.indexOf("shape:") === 0 && $select.val() !== "-1") {
-				showRegionLabels($grids, regionLabelOf(region));
+			if((region.indexOf("shape:") === 0 || isOverlay(region)) && $select.val() !== "-1") {
+				showRegionLabels($grids, regionLabelOf(region), view.sId);
 			} else {
 				$grids.find('.region_label_wrap').hide();
 			}

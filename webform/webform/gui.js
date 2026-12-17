@@ -1,0 +1,821 @@
+/**
+ * @preserve Copyright 2013 Martijn van de Rijdt
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/**
+ * Deals with the main GUI elements (but not the survey form)
+ */
+
+    "use strict";
+
+    import settings from '../src/js/settings';
+
+    import $ from "jquery";
+
+    import { print, fixGrid, styleToAll, styleReset, isGrid } from '../src/js/print';
+    import { t } from '../src/js/translator';
+
+    var nav, pages, updateStatus, feedbackBar,
+        supportLink = '<a href="mailto:' + settings[ 'supportEmail' ] + '">' + settings[ 'supportEmail' ] + '</a>';
+
+    let gui = {};
+
+    const panelManager = {
+        _indexVisible: false,
+        _notificationVisible: false,
+        _notificationEnabled: false,
+        _notificationExpanded: false,
+
+        enableNotification() {
+            this._notificationEnabled = true;
+            $( '#smap-notif-menu-item' ).removeAttr( 'hidden' );
+        },
+
+        _apply() {
+            const $side = $( '#smap-side-panel' );
+            const $notif = $( '#smap-notification-panel' );
+            const $index = $( '#smap-index-area' );
+
+            if ( this._indexVisible || this._notificationVisible ) {
+                $side.addClass( 'is-open' );
+            } else {
+                $side.removeClass( 'is-open' );
+            }
+            $notif.toggleClass( 'is-open', this._notificationVisible );
+            $notif.toggleClass( 'is-expanded', this._notificationVisible && this._notificationExpanded );
+            $index.toggle( this._indexVisible );
+        },
+
+        showIndex() {
+            this._indexVisible = true;
+            this._notificationVisible = false;
+            this._notificationExpanded = false;
+            this._apply();
+        },
+
+        hideIndex() {
+            this._indexVisible = false;
+            this._apply();
+        },
+
+        toggleIndex() {
+            this._indexVisible = !this._indexVisible;
+            if ( this._indexVisible ) {
+                this._notificationVisible = false;
+                this._notificationExpanded = false;
+            }
+            this._apply();
+        },
+
+        openNotification() {
+            this._notificationVisible = true;
+            this._indexVisible = false;
+            this._apply();
+        },
+
+        closeNotification() {
+            this._notificationVisible = false;
+            this._notificationExpanded = false;
+            this._apply();
+        },
+
+        toggleNotification() {
+            if ( !this._notificationEnabled ) return;
+            this._notificationVisible = !this._notificationVisible;
+            if ( this._notificationVisible ) {
+                this._indexVisible = false;
+            } else {
+                this._notificationExpanded = false;
+            }
+            this._apply();
+        },
+
+        expandNotification() {
+            this._notificationExpanded = true;
+            this._apply();
+        },
+
+        minimizeNotification() {
+            this._notificationExpanded = false;
+            this._apply();
+            _resetNotifPanelPosition();
+        },
+
+        openQueue() {
+            $( '#smap-queue-panel' ).removeAttr( 'hidden' );
+        },
+
+        closeQueue() {
+            $( '#smap-queue-panel' ).attr( 'hidden', '' );
+        }
+    };
+
+    gui.panelManager = panelManager;
+
+    function _resetNotifPanelPosition() {
+        const panel = document.getElementById( 'smap-notification-panel' );
+        if ( panel ) {
+            panel.style.left = '';
+            panel.style.top = '';
+            panel.style.transform = '';
+        }
+    }
+
+    /**
+     * Makes the expanded notification dialog draggable via its header.
+     */
+    function initNotificationPanelDrag() {
+        const panel = document.getElementById( 'smap-notification-panel' );
+        if ( !panel ) return;
+
+        let startX, startY, startLeft, startTop;
+
+        panel.addEventListener( 'pointerdown', function( e ) {
+            if ( !panel.classList.contains( 'is-expanded' ) ) return;
+            const header = e.target.closest( '.smap-panel-header' );
+            if ( !header ) return;
+            if ( e.target.closest( 'button' ) ) return;
+
+            // Resolve the CSS centering transform to explicit px position
+            if ( !panel.style.left ) {
+                const rect = panel.getBoundingClientRect();
+                panel.style.left = rect.left + 'px';
+                panel.style.top = rect.top + 'px';
+                panel.style.transform = 'none';
+            }
+
+            e.preventDefault();
+            startX = e.clientX;
+            startY = e.clientY;
+            startLeft = parseInt( panel.style.left, 10 );
+            startTop = parseInt( panel.style.top, 10 );
+            panel.classList.add( 'is-dragging' );
+            panel.setPointerCapture( e.pointerId );
+        } );
+
+        panel.addEventListener( 'pointermove', function( e ) {
+            if ( !panel.classList.contains( 'is-dragging' ) ) return;
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            let left = startLeft + ( e.clientX - startX );
+            let top  = startTop  + ( e.clientY - startY );
+            left = Math.max( 0, Math.min( left, vw - panel.offsetWidth ) );
+            top  = Math.max( 0, Math.min( top,  vh - panel.offsetHeight ) );
+            panel.style.left = left + 'px';
+            panel.style.top  = top  + 'px';
+        } );
+
+        panel.addEventListener( 'pointerup', function() {
+            panel.classList.remove( 'is-dragging' );
+        } );
+
+        panel.addEventListener( 'pointercancel', function() {
+            panel.classList.remove( 'is-dragging' );
+        } );
+    }
+
+    /**
+     *
+     * Initializes a GUI object.
+     */
+    gui.init = function() {
+        nav.setup();
+        pages.init();
+        setEventHandlers();
+        initNotificationPanelDrag();
+        $( 'footer' ).detach().appendTo( '#container' ); //WTF?
+        positionPageAndBar();
+
+        //override Modernizr's detection (for development purposes)
+        if ( settings.touch ) {
+            Modernizr.touch = true;
+            $( 'html' ).addClass( 'touch' );
+        } else if ( settings.touch === false ) {
+            Modernizr.touch = false;
+            $( 'html' ).removeClass( 'touch' );
+        }
+    }
+
+    /**
+     * Sets the default (common) UI eventhandlers (extended in each class for custom handlers)
+     */
+    function setEventHandlers() {
+
+        $( document ).on( 'click', '#feedback-bar .btn-close', function( event ) {
+            feedbackBar.hide();
+            return false;
+        } );
+
+        $( document ).on( 'click', '.touch #feedback-bar', function( event ) {
+            feedbackBar.hide();
+        } );
+
+        $( document ).on( 'click', '#page .close', function( event ) {
+            pages.close();
+            return false;
+        } );
+
+        $( 'button.print' ).on( 'click', function() {
+            print();
+        } );
+
+        // Menu item actions (Bootstrap dropdown handles open/close)
+        $( document ).on( 'click', '[data-action]', function() {
+            var action = $( this ).data( 'action' );
+            if ( action === 'open-queue' ) {
+                panelManager.openQueue();
+            } else if ( action === 'toggle-index' ) {
+                panelManager.toggleIndex();
+            } else if ( action === 'toggle-notification' ) {
+                panelManager.toggleNotification();
+            }
+        } );
+
+        // Queue panel close button
+        $( document ).on( 'click', '.smap-full-panel__close', function() {
+            panelManager.closeQueue();
+        } );
+
+        // Notification panel close button
+        $( document ).on( 'click', '.smap-panel-close', function() {
+            panelManager.closeNotification();
+        } );
+
+        // Notification panel expand/minimize
+        $( document ).on( 'click', '.smap-panel-expand', function() {
+            panelManager.expandNotification();
+        } );
+
+        $( document ).on( 'click', '.smap-panel-minimize', function() {
+            panelManager.minimizeNotification();
+        } );
+
+        // Records queued counter opens queue panel
+        $( document ).on( 'click', '.queue-length', function() {
+            panelManager.openQueue();
+        } );
+
+        $( '.offline-enabled-icon' ).on( 'click', function() {
+            var msg = "<p>This form can now be loaded and used without an Internet connection on this device. " +
+                "Bookmark it for easy offline access." +
+                "<p>Records are automatically stored and queued on your computer until an Internet connection is available. " +
+                "When the app is online, records will be automatically submitted - one by one.</p>" +
+                "<p>Only after a record has been succesfully submitted, it will be removed from the queue. " +
+                "You can safely close down your browser and computer with items in the queue. " +
+                "They will still be there next time you load the form.</p>";
+            gui.alert( msg, 'Form works offline!', 'normal' );
+        } );
+
+        // capture all internal links to navigation menu items (except the links in the navigation menu itself)
+        $( document ).on( 'click', 'a[href^="#"]:not([href="#"]):not(nav ul li a)', function( event ) {
+            var href = $( this ).attr( 'href' );
+            console.log( 'captured click to nav page, href=' + href );
+            //if href is not just an empty anchor it is an internal link and will trigger a navigation menu click
+            if ( href !== '#' ) {
+                event.preventDefault();
+                $( 'nav li a[href="' + href + '"]' ).click();
+            }
+        } );
+
+        // event handlers for navigation menu
+        $( 'nav ul li a[href^="#"]' )
+            .click( function( event ) {
+                event.preventDefault();
+                var targetPage = $( this ).attr( 'href' ).substr( 1 );
+                pages.open( targetPage );
+                $( this ).closest( 'li' ).addClass( 'active' ).siblings().removeClass( 'active' );
+            } );
+
+        // handlers for status icons in header
+        $( window ).on( 'onlinestatuschange', function( e, online ) {
+            updateStatus.connection( online );
+        } );
+
+        $( document ).on( 'edit', 'form.jr', function( event, status ) {
+            //console.log('gui updating edit status icon');
+            updateStatus.edit( status );
+        } );
+
+        $( document ).on( 'browsersupport', function( e, supported ) {
+            updateStatus.support( supported );
+        } );
+
+        $( '#page, #feedback-bar' ).on( 'changepagebar', function() {
+            positionPageAndBar();
+        } );
+
+        $( document ).on( 'xpatherror', function( ev, error ) {
+            var email = settings[ 'supportEmail' ];
+            gui.alert( 'A formula evaluation error occurred. Please contact ' +
+                '<a href="mailto:' + email + '?subject=xpath errors for: ' + location.href + '&body=' + error + '" target="_blank" >' + email + '</a>' +
+                ' with this error:<ul class="error-list"><li>' + error + '</li></ul>', 'Formula Error' );
+        } );
+
+        $( '.ad .close' ).on( 'click', function() {
+            $( this ).closest( '.ad' ).remove();
+        } );
+    }
+
+    nav = {
+        setup: function() {
+            $( 'article.page' ).each( function() {
+                var display, title = '',
+                    id, link;
+                id = $( this ).attr( 'id' );
+                if ( $( this ).attr( 'data-display-icon' ) ) {
+                    display = '<span class="glyphicon glyphicon-' + $( this ).attr( 'data-display-icon' ) + '" > </span>';
+                } else if ( $( this ).attr( 'data-display' ) ) {
+                    display = $( this ).attr( 'data-display' );
+                } else display = id;
+                if ( $( this ).attr( 'data-title' ) ) {
+                    title = $( this ).attr( 'data-title' );
+                } else title = id;
+                if ( $( this ).attr( 'data-ext-link' ) ) {
+                    link = $( this ).attr( 'data-ext-link' );
+                } else link = '#' + id;
+
+                $( '<li class=""><a href="' + link + '" title="' + title + '" >' + display + '</a></li>' )
+                    .appendTo( $( '.navbar-right' ) );
+
+            } );
+        },
+        reset: function() {
+
+            $( 'nav ul li' ).removeClass( 'active' );
+        }
+    };
+
+    pages = {
+        /**
+         * initializes the pages
+         */
+        init: function() {
+            // placeholder 'parent' element for the articles (pages)
+            this.$pages = $( '<pages></pages>' );
+            // detaching pages from DOM and storing them in the pages variable
+            $( 'article.page' ).detach().appendTo( this.$pages );
+        },
+
+        /**
+         * Obtains a particular pages from the pages variable
+         * @param  {string} name id of page
+         * @return {jQuery}
+         */
+        get: function( name ) {
+            var $page = this.$pages.find( 'article[id="' + name + '"]' );
+            $page = ( $page.length > 0 ) ? $page : $( 'article[id="' + name + '"]' );
+            return $page;
+        },
+
+        /**
+         * Confirms whether a page with a particular id or any page is currently showing
+         * @param  {string=}  name id of page
+         * @return {boolean}       returns true or false
+         */
+        isShowing: function( name ) {
+            var idSelector = ( typeof name !== 'undefined' ) ? '[id="' + name + '"]' : '';
+            return ( $( '#page article.page' + idSelector ).length > 0 );
+        },
+
+        /**
+         * Opens a page with a particular id
+         * @param  {string} pg id of page
+         */
+        open: function( pg ) {
+            var $page,
+                $header = $( 'header' ),
+                that = this;
+            if ( this.isShowing( pg ) ) {
+                return;
+            }
+
+            $page = this.get( pg );
+
+            if ( $page.length !== 1 ) {
+                console.error( 'page not found' );
+                return;
+            }
+
+            if ( this.isShowing() ) {
+                this.close();
+            }
+
+            $( '#page .content' ).prepend( $page.show() ).trigger( 'changepagebar' );
+            $( '#page' ).show();
+            //$('.overlay').show();
+            $( '.main' ).css( 'opacity', '0.3' );
+
+            $( window ).on( 'resize.pageEvents', function() {
+                $( '#page' ).trigger( 'changepagebar' );
+            } );
+            setTimeout( function() {
+                $( window ).on( 'click.pageEvents', function( event ) {
+                    if ( $( event.target ).parents( '#page' ).length === 0 ) {
+                        that.close();
+                    }
+                    return true;
+                } );
+            }, 1000 );
+        },
+
+        /**
+         * Closes the currently shown page
+         */
+        close: function() {
+            var $page = $( '#page .page' );
+            if ( $page.length > 0 ) {
+                this.$pages.append( $page.detach() );
+                $( '#page' ).trigger( 'changepagebar' );
+                $( '.navbar-right li' ).removeClass( 'active' );
+                //$('#overlay').hide();
+                $( window ).off( '.pageEvents' );
+            }
+            //$('.overlay').hide();
+            $( '.main' ).css( 'opacity', '1' );
+        }
+    };
+
+    feedbackBar = {
+        /**
+         * Shows an unobtrusive feedback bar to the user.
+         *
+         * @param {string} message
+         * @param {number=} duration duration in seconds for the message to show
+         */
+        show: function( message, duration ) {
+
+            var $msg,
+                that = this;
+
+            duration = ( duration ) ? duration * 1000 : 10 * 1000;
+
+            // max 2 messages displayed
+            $( '#feedback-bar p' ).eq( 1 ).remove();
+
+            // if an already shown message isn't exactly the same
+            if ( $( '#feedback-bar p' ).html() !== message ) {
+                $msg = $( '<p></p>' );
+                $msg.append( message );
+                $( '#feedback-bar' ).prepend( $msg );
+            }
+            $( '#feedback-bar' ).show().trigger( 'changepagebar' );
+
+            // automatically remove feedback after a period
+            setTimeout( function() {
+                if ( typeof $msg !== 'undefined' ) {
+                    $msg.remove();
+                }
+                $( '#feedback-bar' ).trigger( 'changepagebar' );
+            }, duration );
+        },
+        hide: function() {
+            $( '#feedback-bar p' ).remove();
+            $( '#feedback-bar' ).trigger( 'changepagebar' );
+        }
+    };
+
+    /**
+     * Shows a validation error in the feedback bar and auto-dismisses.
+     * Preferred over gui.alert for validation errors so focus can go to the invalid question.
+     *
+     * @param {string} message
+     * @param {number=} duration duration in seconds (default 5)
+     */
+    gui.validationError = function( message, duration ) {
+        feedbackBar.show( message, duration || 5 );
+    };
+
+    /**
+     * Select what type of unobtrusive feedback message to show to the user.
+     *
+     * @param {string}  message
+     * @param {number=} duration duration in seconds for the message to show
+     * @param {string=} heading  heading to show - defaults to information, ignored in feedback bar
+     * @param {Object=} choices  choices to show - defaults to simple Close button, ignored in feedback bar for now
+     */
+    gui.feedback = function( message, duration, heading, choices ) {
+        heading = heading || 'Information';
+        //if ($('header').css('position') === 'fixed'){
+        if ( !Modernizr.touch ) {
+            feedbackBar.show( message, duration );
+        }
+        //a more obtrusive message is shown
+        else if ( choices ) {
+            gui.confirm( {
+                msg: message,
+                heading: heading
+            }, choices, null, duration );
+        } else {
+            gui.alert( message, heading, 'info', duration );
+        }
+    }
+
+    /**
+     * Shows a modal alert box with a message.
+     *
+     * @param {string} message
+     * @param {string=} heading
+     * @param {string=} level bootstrap css class or normal (no styling)
+     * @param {number=} duration duration in secondsafter which dialog should self-destruct
+     */
+    gui.alert = function( message, heading, level, duration ) {
+        var cls, timer,
+            $alert = $( '#dialog-alert' );
+
+        heading = heading || 'Alert';
+        level = level || 'danger';
+        cls = ( level === 'normal' ) ? '' : 'alert alert-' + level;
+
+        $alert.find( '.modal-title' ).text( heading );
+        $alert.find( '.modal-body p' ).removeClass().addClass( cls ).html( message ).capitalizeStart();
+
+        const alertModal = bootstrap.Modal.getOrCreateInstance( $alert[ 0 ] );
+
+        $alert.one( 'hidden.bs.modal', function() {
+            $alert.find( '.modal-title, .modal-body p' ).html( '' );
+            clearInterval( timer );
+        } );
+
+        alertModal.show();
+
+        if ( typeof duration === 'number' ) {
+            var left = duration;
+            $alert.find( '.self-destruct-timer' ).text( left );
+            timer = setInterval( function() {
+                left--;
+                $alert.find( '.self-destruct-timer' ).text( left );
+            }, 1000 );
+            setTimeout( function() {
+                clearInterval( timer );
+                alertModal.hide();
+            }, duration * 1000 );
+        }
+
+    }
+
+    /**
+     * Function: confirm
+     *
+     * description
+     *
+     *   @param {?(Object.<string, (string|boolean)>|string)=} texts - In its simplest form this is just a string but it can
+     *                                                         also an object with parameters msg, heading and errorMsg.
+     *   @param {Object=} choices - [type/description]
+     *   @param {number=} duration duration in seconds after which dialog should self-destruct
+     */
+    gui.confirm = function( texts, choices, values, duration ) {
+        var msg, heading, errorMsg, closeFn, dialogName, $dialog, timer;
+
+        if ( typeof texts === 'string' ) {
+            msg = texts;
+        } else if ( typeof texts.msg === 'string' ) {
+            msg = texts.msg;
+        }
+
+        msg = msg || t('confirm.default.msg');;
+        heading = texts.heading || t('confirm.default.heading');
+        errorMsg = texts.errorMsg || '';
+        dialogName = texts.dialog || t('confirm.default.posButton');
+        values = values || {};
+        choices = choices || {};
+        choices.posButton = choices.posButton || t('confirm.default.posButton');
+        choices.negButton = choices.negButton || t('confirm.default.negButton');
+        choices.posAction = choices.posAction || function() {};
+        choices.negAction = choices.negAction || function() {};
+        choices.beforeAction = choices.beforeAction || function() {};
+
+        $dialog = $( '#dialog-confirm');
+
+        $dialog.find( '.modal-body .modal-title' ).text( heading );
+        $dialog.find( '.modal-body .msg' ).html( msg ).capitalizeStart();
+        $dialog.find( '.modal-body .alert-danger' ).html( errorMsg ).show();
+        if ( !errorMsg ) {
+            $dialog.find( '.modal-body .alert-danger' ).hide();
+        }
+        $( '#recname' ).text( t( 'confirm.save.name' ) );
+        $dialog.find( 'input, select, textarea' ).each( function() {
+            var name = $( this ).attr( 'name' );
+            $( this ).val( values[ name ] || '' );
+        } );
+
+        const confirmModal = bootstrap.Modal.getOrCreateInstance( $dialog[ 0 ] );
+
+        $dialog.one( 'shown.bs.modal', function() {
+            choices.beforeAction.call();
+        } );
+
+        $dialog.find( 'button.positive' ).on( 'click', function() {
+            var values = {};
+            $( this ).closest( '.modal-dialog' ).find( 'input, select, textarea' ).each( function() {
+                if ( $( this ).attr( 'name' ) ) {
+                    values[ $( this ).attr( 'name' ) ] = $( this ).val().trim();
+                }
+            } );
+            confirmModal.hide();
+            reset();
+            choices.posAction.call( undefined, values );
+        } ).text( choices.posButton );
+
+        $dialog.find( 'button.negative' ).on( 'click', function() {
+            confirmModal.hide();
+            reset();
+            choices.negAction.call();
+        } ).text( choices.negButton );
+
+        confirmModal.show();
+
+        function reset() {
+            $dialog.off( 'shown.bs.modal hidden.bs.modal' );
+            $dialog.find( 'button.positive, button.negative' ).off( 'click' );
+            $dialog.find( '.modal-body .msg, .modal-body .alert-danger, button' ).text( '' );
+        }
+
+        if ( typeof duration === 'number' ) {
+            var left = duration.toString();
+            $dialog.find( '.self-destruct-timer' ).text( left );
+            timer = setInterval( function() {
+                left--;
+                $dialog.find( '.self-destruct-timer' ).text( left );
+            }, 1000 );
+            setTimeout( function() {
+                clearInterval( timer );
+                confirmModal.hide();
+            }, duration * 1000 );
+        }
+
+    }
+
+
+    /**
+     * Shows modal with load errors
+     * @param  {Array.<string>} loadErrors  load error messagesg
+     * @param  {string=}        advice  a string with advice
+     */
+    gui.showLoadErrors = function( loadErrors, advice ) {
+        var errorStringHTML = '<ul class="error-list"><li>' + loadErrors.join( '</li><li>' ) + '</li></ul>',
+            errorStringEmail = '* ' + loadErrors.join( '* ' ),
+            s = ( loadErrors.length > 1 ) ? 's' : '',
+            email = settings[ 'supportEmail' ];
+        advice = advice || '';
+        gui.alert( '<p>Error' + s + ' occured during the loading of this form. ' + advice + '</p><br/><p>' +
+            'Please contact <a href="mailto:' + email +
+            '?subject=loading errors for: ' + location.href + '&body=' + errorStringEmail + '" target="_blank" >' + email + '</a>' +
+            ' with the link to this page and the error message' + s + ' below:</p>' + errorStringHTML, 'Loading Error' + s );
+    }
+
+    function showCacheUnsupported() {
+        var message = 'Offline application launch is not supported by your browser. ' +
+            'You can use the form without this feature or see options for resolving this',
+            choices = {
+                posButton: 'Show options',
+                negButton: 'Use it',
+                posAction: function() {
+                    window.location = settings[ 'modernBrowsersURL' ];
+                }
+            };
+        gui.confirm( {
+            msg: message,
+            heading: 'Application cannot launch offline'
+        }, choices );
+    }
+
+    /**
+     * Updates various statuses in the GUI (connection, form-edited, browsersupport)
+     *
+     * @type {Object}
+     */
+    updateStatus = {
+        connection: function( online ) {
+
+            /*console.log('updating online status in menu bar to:', online);
+		if (online === true) {
+			$('header #status-connection').removeClass().addClass('ui-icon ui-icon-signal-diag')
+				.attr('title', 'It appears there is currently an Internet connection available.');
+			$('.drawer #status').removeClass('offline waiting').text('');
+		}
+		else if (online === false) {
+			$('header #status-connection').removeClass().addClass('ui-icon ui-icon-cancel')
+				.attr('title', 'It appears there is currently no Internet connection');
+			$('.drawer #status').removeClass('waiting').addClass('offline').text('Offline. ');
+		}
+		else{
+			$('.drawer #status').removeClass('offline').addClass('waiting').text('Waiting. ');
+		}*/
+        },
+        edit: function( editing ) {
+
+            if ( editing ) {
+                $( 'header #status-editing' ).removeClass().addClass( 'ui-icon ui-icon-pencil' )
+                    .attr( 'title', 'Form is being edited.' );
+            } else {
+                $( 'header #status-editing' ).removeClass().attr( 'title', '' );
+            }
+        },
+        support: function( supported ) {},
+        offlineLaunch: function( offlineCapable ) {
+            if ( offlineCapable ) {
+                $( '.offline-enabled-icon.not-enabled' ).removeClass( 'not-enabled' );
+            } else {
+                $( '.offline-enabled-icon' ).addClass( 'not-enabled' );
+            }
+            //$( '.drawer #status-offline-launch' ).text( status );
+        }
+    };
+
+    /**
+     * Returns the height in pixels that it would take for this element to stretch down to the bottom of the window
+     * For now it's a dumb function that only takes into consideration a header above the element.
+     * @param  {jQuery} $elem [description]
+     * @return {number}       [description]
+     */
+    function fillHeight( $elem ) {
+        var bottom = $( window ).height(),
+            above = $( 'header' ).outerHeight( true ),
+            fluff = $elem.outerHeight() - $elem.height();
+        return bottom - above - fluff;
+    }
+
+    /**
+     * Makes sure sliders that reveal the feedback bar and page have the correct css 'top' property when the header is fixed
+     */
+    function positionPageAndBar() {
+        console.log( 'positionPageAndBar called' );
+        var fTop, pTop,
+            $header = $( 'header.navbar' ),
+            hHeight = $header.outerHeight() || 0,
+            $feedback = $( '#feedback-bar' ),
+            fShowing = ( $feedback.find( 'p' ).length > 0 ) ? true : false,
+            fHeight = $feedback.outerHeight(),
+            $page = $( '#page' ),
+            pShowing = pages.isShowing(),
+            pHeight = $page.outerHeight() || 0;
+
+        //to go with the responsive flow, copy the css position type of the header
+        $page.css( {
+            'position': $header.css( 'position' )
+        } );
+
+        if ( $header.length > 0 && $header.css( 'position' ) !== 'fixed' ) {
+            if ( !fShowing ) {
+                $feedback.hide();
+            }
+            if ( !pShowing ) {
+                $page.hide();
+            }
+            return false;
+        }
+
+        fTop = ( !fShowing ) ? 0 - fHeight : hHeight;
+        pTop = ( !pShowing ) ? 0 - pHeight : ( ( fShowing ) ? fTop + fHeight : hHeight );
+
+        // the timeout works around an issue in Chrome where setting the css top property has no impact. 
+        // https://github.com/MartijnR/enketo/issues/245
+        // It is nice from a UX perspective as well to have a slight delay
+        setTimeout( function() {
+            $feedback.css( 'top', fTop + 'px' );
+            $page.css( 'top', pTop + 'px' );
+        }, 100 );
+    }
+
+    /**
+     * Parses a list of forms
+     * @param  {?Array.<{title: string, url: string, server: string, name: string}>} list array of object with form information
+     * @param { jQuery } $target jQuery-wrapped target node with a <ul> element as child to append formlist to
+     * @param { boolean=} reset if list provided is empty and reset is true, no error message is shown
+     */
+    function parseFormlist( list, $target, reset ) {
+        var i,
+            listHTML = '';
+        console.log( 'list: ', list );
+        if ( !$.isEmptyObject( list ) ) {
+            for ( i = 0; i < list.length; i++ ) {
+                listHTML += '<li><a class="btn btn-block btn-info" id="' + list[ i ].form_id + '" title="' + list[ i ].title + '" ' +
+                    'href="' + list[ i ].url + '" data-server="' + list[ i ].server_url + '" >' + list[ i ].name + '</a></li>';
+            }
+            $target.removeClass( 'empty' );
+        } else {
+            $target.addClass( 'empty' );
+            if ( !reset ) {
+                listHTML = '<p class="alert alert-danger">Error occurred during creation of form list or no forms found</p>';
+            }
+        }
+        $target.find( 'ul' ).empty().append( listHTML );
+    }
+
+    gui.init();
+
+    export default gui;
+
+

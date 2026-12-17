@@ -21,6 +21,7 @@ along with SMAP.  If not, see <http://www.gnu.org/licenses/>.
 import globals from './app/globals.js';
 import localise from './app/localise.js';
 import './libs/bootbox-bootstrap-bridge.js';
+import { initPersonRoles, showPersonRoles } from './app/personroles.js';
 import {
     addHourglass,
     getCms,
@@ -50,6 +51,7 @@ localise.initLocale(gUserLocale).then(function() {
         var gCurrentCmsIndex;
         var gOpenAlertId = 0;       // An alert to open once the alerts are shown, from a link
         var gPanel;
+        var gSavedRetention = { months: 0, action: "delete" };     // Retention as saved, a change to it is checked first
 
         window.gTasks = {
             cache: {
@@ -124,6 +126,25 @@ localise.initLocale(gUserLocale).then(function() {
                 e.preventDefault();
                 panelChange($(this), 'alerts');
             });
+            $('#holdTab a').click(function (e) {
+                e.preventDefault();
+                panelChange($(this), 'hold');
+                getHolds();
+            });
+            $('#lh_bundle_place').click(function () {
+                var reason = $('#lh_bundle_reason').val().trim();
+                if(!reason) {
+                    $('#lh_msg').text(localise.set["lh_reason_req"]).removeClass('d-none');
+                    return;
+                }
+                holdRequest('/surveyKPI/legalhold', { sId: globals.gCurrentSurvey, reason: reason });
+            });
+            $('#peopleTab a').click(function (e) {
+                e.preventDefault();
+                panelChange($(this), 'people');
+                showPersonRoles();
+            });
+            initPersonRoles();
             $('#dhis2Tab a').click(function (e) {
                 e.preventDefault();
                 panelChange($(this), 'dhis2');
@@ -167,6 +188,103 @@ localise.initLocale(gUserLocale).then(function() {
             });
         });
 
+        /*
+         * Legal holds on the bundle and its cases, security managers only
+         * Everything is written as text
+         */
+        function getHolds() {
+            $('#lh_msg').addClass('d-none').text('');
+            addHourglass();
+            $.ajax({
+                url: '/surveyKPI/legalhold?released=true&sId=' + encodeURIComponent(globals.gCurrentSurvey)
+                    + '&tz=' + encodeURIComponent(globals.gTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone),
+                dataType: 'json',
+                cache: false,
+                success: function (holds) {
+                    removeHourglass();
+                    showHolds(holds || []);
+                },
+                error: function (xhr) {
+                    removeHourglass();
+                    if(xhr.readyState == 0 || xhr.status == 0) {
+                        return;
+                    }
+                    $('#lh_msg').text(localise.set["c_error"] + ': ' + xhr.status).removeClass('d-none');
+                }
+            });
+        }
+
+        function showHolds(holds) {
+            var bundleHeld = false,
+                $table = $('<table class="table table-sm table-striped">'),
+                $head = $('<tr>'),
+                $body = $('<tbody>');
+
+            [localise.set["lh_on"], localise.set["lh_reason_label"], localise.set["lh_placed"],
+                localise.set["lh_released"], ''].forEach(function (t) {
+                $head.append($('<th scope="col">').text(t));
+            });
+            $table.append($('<thead>').append($head));
+
+            holds.forEach(function (h) {
+                var $tr = $('<tr>'),
+                    current = !h.releasedAt;
+                if(current && !h.thread) {
+                    bundleHeld = true;
+                }
+                $tr.append($('<td>').text(h.thread ? localise.set["lh_case"] + ' ' + h.thread : localise.set["lh_bundle"]));
+                $tr.append($('<td>').text(h.reason || ''));
+                $tr.append($('<td>').text((h.placedBy || '') + ' ' + (h.placedAt || '')));
+                $tr.append($('<td>').text(h.releasedAt ? (h.releasedBy || '') + ' ' + h.releasedAt
+                    + (h.releaseReason ? ': ' + h.releaseReason : '') : ''));
+                var $td = $('<td>');
+                if(current) {
+                    $td.append($('<button type="button" class="btn btn-sm btn-outline-success">')
+                        .text(localise.set["lh_release"])
+                        .on('click', function () {
+                            bootbox.prompt(localise.set["lh_release_reason"], function (reason) {
+                                if(reason !== null) {
+                                    holdRequest('/surveyKPI/legalhold/' + encodeURIComponent(h.id) + '/release', { reason: reason });
+                                }
+                            });
+                        }));
+                }
+                $tr.append($td);
+                $body.append($tr);
+            });
+            $table.append($body);
+
+            $('#lh_table').empty();
+            if(holds.length === 0) {
+                $('#lh_table').append($('<p>').text(localise.set["lh_not_held"]));
+            } else {
+                $('#lh_table').append($table);
+            }
+            $('#lh_bundle_reason').val('');
+            $('#lh_place_bundle').toggleClass('d-none', bundleHeld);
+        }
+
+        function holdRequest(url, data) {
+            addHourglass();
+            $.ajax({
+                type: 'POST',
+                url: url,
+                data: data,
+                cache: false,
+                success: function () {
+                    removeHourglass();
+                    getHolds();
+                },
+                error: function (xhr) {
+                    removeHourglass();
+                    if(xhr.readyState == 0 || xhr.status == 0) {
+                        return;
+                    }
+                    $('#lh_msg').text(xhr.responseText || (localise.set["c_error"] + ': ' + xhr.status)).removeClass('d-none');
+                }
+            });
+        }
+
         function currentSurveyDone() {
             getGroupStatusQuestions($('#cms_sq, #cms_cq'), globals.gCurrentSurvey, true);
             getGroupKeys($('#key'), $('#key_policy'), globals.gCurrentSurvey);
@@ -174,7 +292,12 @@ localise.initLocale(gUserLocale).then(function() {
         }
 
         function groupSurveysDone() {
-            getCms(updateCmsData);
+            getCms(function() {
+                updateCmsData();
+                if(gPanel === 'people') {
+                    showPersonRoles();
+                }
+            });
         }
 
         /*
@@ -216,6 +339,11 @@ localise.initLocale(gUserLocale).then(function() {
             $('#cms_sq').val(settings.statusQuestion);      // The list of questions should have been set by now but it is not guaranteed
             $('#cms_cq').val(settings.criticalityQuestion);
             $('#cms_multi').prop('checked', settings.multipleAssignees === true);
+            $('#cms_linkrefs').prop('checked', settings.linkedReferences === true);
+            gSavedRetention = { months: settings.retentionMonths || 0, action: settings.retentionAction === 'anonymise' ? 'anonymise' : 'delete' };
+            $('#cms_rm').val(gSavedRetention.months > 0 ? gSavedRetention.months : '');
+            $('#cms_ra').val(gSavedRetention.action);
+            showRetention();
 
             /*
              * Update alerts table
@@ -253,6 +381,13 @@ localise.initLocale(gUserLocale).then(function() {
                 h[++idx] = '</td>';
                 h[++idx] = '<td>';
                 h[++idx] = htmlEncode(cmAlert.period);
+                h[++idx] = '<br/><small class="text-muted">';
+                h[++idx] = htmlEncode(localise.set[cmAlert.since === 'activity' ? "cm_since_activity" : "cm_since_start"]);
+                if(cmAlert.unassigned) {
+                    h[++idx] = ', ';
+                    h[++idx] = htmlEncode(localise.set["cm_unassigned"]);
+                }
+                h[++idx] = '</small>';
                 h[++idx] = '</td>';
 
                 h[++idx] = '<td>';
@@ -374,8 +509,88 @@ localise.initLocale(gUserLocale).then(function() {
         /*
          * Save a new or updated case management setting
          */
+        /*
+         * The retention of the bundle, or of a setting being considered, with the cases due
+         * Numbers and dates only, written as text
+         */
+        function getRetention(months, action, callback) {
+            var url = '/surveyKPI/retention/' + encodeURIComponent(globals.gCurrentSurvey)
+                + '?tz=' + encodeURIComponent(globals.gTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone);
+            if(typeof months !== 'undefined') {
+                url += '&months=' + encodeURIComponent(months) + '&action=' + encodeURIComponent(action);
+            }
+            $.ajax({
+                url: url,
+                dataType: 'json',
+                cache: false,
+                success: function(status) {
+                    callback(status);
+                },
+                error: function(xhr) {
+                    callback(null);
+                }
+            });
+        }
+
+        function showRetention() {
+            $('#cms_rt_status').empty();
+            getRetention(undefined, undefined, function(s) {
+                if(!s) {
+                    return;
+                }
+                var $s = $('#cms_rt_status');
+                if(s.months > 0) {
+                    $s.append($('<div>').text(localise.set["cm_rt_due"].replace('%s1', s.dueNow).replace('%s2', s.dueSoon)));
+                }
+                if(s.bundleHeld) {
+                    $s.append($('<div class="text-danger">').text(localise.set["cm_rt_held"]));
+                }
+                if(s.lastDisposedAt) {
+                    $s.append($('<div>').text(localise.set["cm_rt_last"].replace('%s1', s.lastDisposedAt).replace('%s2', s.lastCases)));
+                }
+            });
+        }
+
+        /*
+         * A new or shorter retention, or a change of what happens, is saved only after the user has seen what it does
+         */
         function saveSettings() {
+            var months = parseInt($('#cms_rm').val(), 10) || 0,
+                action = $('#cms_ra').val();
+            if(months < 0 || months > 1200) {
+                $('.save_alert').show().removeClass('d-none alert-success').addClass('alert-danger').text(localise.set["cm_rt_range"]);
+                return;
+            }
+            var changed = months > 0 && (gSavedRetention.months === 0 || months < gSavedRetention.months
+                || action !== gSavedRetention.action);
+            if(!changed) {
+                doSaveSettings(months, action);
+                return;
+            }
+            getRetention(months, action, function(s) {
+                var warn = [];
+                if(s && s.dueNow > 0) {
+                    warn.push(localise.set["cm_rt_warn"].replace('%s1', s.dueNow));
+                }
+                if(s && action === 'anonymise' && s.piiQuestions === 0) {
+                    warn.push(localise.set["cm_rt_nopii"]);
+                }
+                if(warn.length === 0) {
+                    doSaveSettings(months, action);
+                    return;
+                }
+                bootbox.confirm(htmlEncode(warn.join(' ')), function(decision) {
+                    if(decision) {
+                        doSaveSettings(months, action);
+                    }
+                });
+            });
+        }
+
+        function doSaveSettings(months, action) {
             var settings = {};
+            settings.retentionMonths = months;
+            settings.retentionAction = action;
 
             settings.name = $('#cms_bn').val();
             settings.description = $('#cms_bd').val();
@@ -384,6 +599,7 @@ localise.initLocale(gUserLocale).then(function() {
             settings.finalStatus = settings.closedStatuses.length > 0 ? settings.closedStatuses[0] : '';
             settings.criticalityQuestion = $('#cms_cq').val();
             settings.multipleAssignees = $('#cms_multi').is(':checked');
+            settings.linkedReferences = $('#cms_linkrefs').is(':checked');
 
             $('.org_alert').hide();
             addHourglass();
@@ -396,7 +612,7 @@ localise.initLocale(gUserLocale).then(function() {
                 success: function(data, status) {
                     removeHourglass();
                     if(handleLogout(data)) {
-                        $('.save_alert').show().removeClass('d-none alert-danger').addClass('alert-success').html(localise.set["msg_upd"]);
+                        $('.save_alert').show().removeClass('d-none alert-danger').addClass('alert-success').text(localise.set["msg_upd"]);
                         getCms(updateCmsData);
                     }
                 },
@@ -471,6 +687,8 @@ localise.initLocale(gUserLocale).then(function() {
             cmsAlert.name = $('#cms_name').val();
             cmsAlert.period = periodCount + ' ' + $('#period_list_sel').val();
             cmsAlert.filter = $('#cms_filter').val();
+            cmsAlert.since = $('#cms_since').val();
+            cmsAlert.unassigned = $('#cms_unassigned').prop('checked');
             if(gTasks.cache.groupSurveys[globals.gCurrentSurvey][0]) {
                 cmsAlert.group_survey_ident = gTasks.cache.groupSurveys[globals.gCurrentSurvey][0].groupSurveyIdent;
             }
@@ -573,6 +791,8 @@ localise.initLocale(gUserLocale).then(function() {
                     }
                 }
                 $('#cms_filter').val(cmsAlert.filter)
+                $('#cms_since').val(cmsAlert.since === 'activity' ? 'activity' : 'start');
+                $('#cms_unassigned').prop('checked', !!cmsAlert.unassigned);
             }
             window.bsModalShow('#create_cms_popup');
         }

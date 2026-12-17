@@ -153,7 +153,7 @@ window.gUserLocale = gUserLocale;
 				h[++idx] = '<th>' + localise.set["ed_na"] + '</th>';	// Disable Checkbox
 				h[++idx] = '<th>' + localise.set["c_default"] + '</th>';	// Default Checkbox
 				h[++idx] = '<th>' + localise.set["c_rule"] + '</th>';
-				h[++idx] = '<th></th>';		// delete and edit button
+				h[++idx] = '<th><span class="visually-hidden">' + localise.set["c_action"] + '</span></th>';		// delete and edit button
 				h[++idx] = '</tr>';
 				h[++idx] = '</thead>';
 

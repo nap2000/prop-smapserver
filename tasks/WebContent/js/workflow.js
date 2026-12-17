@@ -1285,7 +1285,7 @@ function renderDrawerContent(type) {
 			<label>${l["c_column_map"]}</label>
 			<table class="table table-sm table-bordered" style="font-size:12px;">
 				<thead><tr>
-					<th>${l["c_sp_column"]}</th><th>${l["c_survey_field"]}</th><th></th>
+					<th>${l["c_sp_column"]}</th><th>${l["c_survey_field"]}</th><th><span class="visually-hidden">${l["c_action"]}</span></th>
 				</tr></thead>
 				<tbody id="wfd-sp-col-map-body"></tbody>
 			</table>

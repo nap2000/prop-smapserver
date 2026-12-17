@@ -9,6 +9,8 @@ The client code is grouped into modules
 * tasks, anything related to tasks
 * fieldAnalysis,  the internal dashboard
 * myWork,  launch and manage webForms
+* webform, the form engine used by webForms, a fork of Enketo Core (Apache 2.0 licence, see webform/LICENSE).  It was a
+  separate repository until January 2027; its history is kept here.  Its bundle is built first and copied into smapServer
 * smapServer, everything else
 
 
@@ -22,4 +24,4 @@ The client code is grouped into modules
 
 ## Deployment
 
-Run the script depALl.sh to build and deploy the modules.
+Run the script depAll.sh to build and deploy the modules, including webform.
