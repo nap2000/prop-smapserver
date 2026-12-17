@@ -43,6 +43,7 @@ import localise from "./localise.js";
         GROUP_CONSOLE_ADMIN : 14,
         GROUP_MCP_ACCESS : 15,
         GROUP_DPO : 16,
+        GROUP_TEMPLATE_SUBMIT : 17,
         GROUP_MCP_ACCESS : 15,
 
         REC_LIMIT: 200,     // Page size for table views in analysis
@@ -71,6 +72,7 @@ import localise from "./localise.js";
         gIsServerOwner: false,
         gIsConsoleAdmin: false,
         gIsMcp: false,
+        gIsTemplateSubmit: false,
         gViewData: false,
 	    gManageTasks: false,
         gBillingData: false,
