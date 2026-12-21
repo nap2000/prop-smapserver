@@ -832,6 +832,22 @@
 										</div>
 									</div>
 									<div class="form-group row">
+										<label for="s_two_factor_required" data-lang="u_2fa_required" class="lang col-sm-4 control-label"></label>
+										<div class="col-sm-6">
+											<div class="checkbox">
+												<input type="checkbox" id="s_two_factor_required" aria-describedby="s_two_factor_required_help">
+											</div>
+											<small id="s_two_factor_required_help" class="form-text text-muted lang" data-lang="u_2fa_required_srv_help"></small>
+										</div>
+									</div>
+									<div class="form-group row">
+										<label for="s_two_factor_grace_days" data-lang="u_2fa_grace_days" class="lang col-sm-4 control-label"></label>
+										<div class="col-sm-6">
+											<input class="form-control" type="number" id="s_two_factor_grace_days" min="0" max="90" step="1" aria-describedby="s_two_factor_grace_days_help">
+											<small id="s_two_factor_grace_days_help" class="form-text text-muted lang" data-lang="u_2fa_grace_days_help"></small>
+										</div>
+									</div>
+									<div class="form-group row">
 										<label for="s_keep_audit_years" data-lang="u_keep_audit_years" class="lang col-sm-4 control-label"></label>
 										<div class="col-sm-6">
 											<input class="form-control" type="number" id="s_keep_audit_years" min="1" max="100" step="1" aria-describedby="s_keep_audit_years_help">
@@ -1289,6 +1305,17 @@
 										</div>
 									</div>
 									<small id="o_p_strength_msg" class="form-text text-muted lang d-none" data-lang="u_mps_sec"></small>
+								</div>
+							</div>
+
+							<div class="form-group row">
+								<label for="o_two_factor_required" data-lang="u_2fa_required" class="lang col-sm-4 control-label"></label>
+								<div class="col-sm-6">
+									<div class="checkbox">
+										<input type="checkbox" id="o_two_factor_required" aria-describedby="o_two_factor_required_help">
+									</div>
+									<small id="o_two_factor_required_help" class="form-text text-muted lang" data-lang="u_2fa_required_org_help"></small>
+									<small id="o_two_factor_required_msg" class="form-text text-muted lang d-none" data-lang="u_2fa_required_sec"></small>
 								</div>
 							</div>
 

@@ -1780,6 +1780,15 @@ const moment = window.moment;
 				if(user.twoFactorEnabled) {
 					h[++idx] = '<i class="fas fa-shield-alt text-success" aria-hidden="true"></i>';
 					h[++idx] = '<span class="visually-hidden">' + localise.set["c_2fa_on"] + '</span>';
+				} else if(user.twoFactorEnrolRequired) {
+					// Required by the server or organisation and not set up yet
+					h[++idx] = '<span class="text-warning small">';
+					if(user.twoFactorDue) {
+						h[++idx] = htmlEncode(localise.set["c_2fa_due"].replace("%s1", new Date(user.twoFactorDue).toLocaleDateString()));
+					} else {
+						h[++idx] = htmlEncode(localise.set["c_2fa_required"]);
+					}
+					h[++idx] = '</span>';
 				} else {
 					h[++idx] = '<span class="visually-hidden">' + localise.set["c_2fa_off"] + '</span>';
 				}
@@ -1820,6 +1829,17 @@ const moment = window.moment;
 					h[++idx] = '"><i class="fas fa-shield-alt" aria-hidden="true"></i></button>';
 				}
 
+				// Change how long a user who must set up two factor has to do it
+				if(!user.twoFactorEnabled && user.twoFactorEnrolRequired && canResetTwoFactor) {
+					h[++idx] = '<button type="button" data-idx="';
+					h[++idx] = i;
+					h[++idx] = '" class="btn btn-sm due_2fa btn-secondary ms-2" aria-label="';
+					h[++idx] = localise.set["c_2fa_set_due"];
+					h[++idx] = '" title="';
+					h[++idx] = localise.set["c_2fa_set_due"];
+					h[++idx] = '"><i class="fas fa-calendar-alt" aria-hidden="true"></i></button>';
+				}
+
 				h[++idx] = '</div>';
 				h[++idx] = '</td>';
 
@@ -1845,6 +1865,11 @@ const moment = window.moment;
 		$(".reset_2fa", $userTable).click(function(){
 			var idx = $(this).data("idx");
 			resetTwoFactor(idx);
+		});
+
+		$(".due_2fa", $userTable).click(function(){
+			var idx = $(this).data("idx");
+			setTwoFactorDue(idx);
 		});
 
 		$('.app_code', $userTable).click(function () {
@@ -2730,6 +2755,44 @@ const moment = window.moment;
 		$.ajax({
 			type: "DELETE",
 			url: "/surveyKPI/twofactor/user/" + encodeURIComponent(user.ident),
+			success: function(data) {
+				removeHourglass();
+				if(handleLogout(data)) {
+					getUsers();
+				}
+			}, error: function(data) {
+				removeHourglass();
+				if(handleLogout(data.responseText)) {
+					alert(data.responseText || localise.set["c_error"]);
+				}
+			}
+		});
+	}
+
+	/*
+	 * Set the number of days, from now, that a user has to set up two factor when it is required.
+	 * 0 requires it at their next request.
+	 */
+	function setTwoFactorDue(userIdx) {
+
+		var user = gUsers[userIdx];
+
+		var days = prompt(localise.set["c_2fa_due_days"] + " (" + user.ident + ")", "14");
+		if (days === null) {
+			return;
+		}
+		days = parseInt(days, 10);
+		if (isNaN(days) || days < 0 || days > 90) {
+			alert(localise.set["c_2fa_due_days"]);
+			return;
+		}
+
+		addHourglass();
+		$.ajax({
+			type: "POST",
+			url: "/surveyKPI/twofactor/user/" + encodeURIComponent(user.ident) + "/due",
+			contentType: "application/x-www-form-urlencoded",
+			data: { days: days },
 			success: function(data) {
 				removeHourglass();
 				if(handleLogout(data)) {

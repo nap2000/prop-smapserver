@@ -23,16 +23,36 @@
         <div class="row justify-content-center">
             <div class="col-md-6">
                 <h2 class="mb-4">Two Factor Authentication</h2>
-                <p>Enter the current 6 digit code from your authenticator app.</p>
-                <form id="tfChallengeForm">
-                    <div class="mb-3">
-                        <label for="code" class="form-label">Code</label>
-                        <input type="text" class="form-control" id="code" name="code" required
-                               inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus>
-                    </div>
-                    <button type="submit" id="tfSubmit" class="btn btn-primary">Continue</button>
-                    <div id="tfAlert" class="alert alert-danger d-none mt-4" role="alert"></div>
-                </form>
+                <div id="tfChallenge" class="d-none">
+                    <p>Enter the current 6 digit code from your authenticator app.</p>
+                    <form id="tfChallengeForm">
+                        <div class="mb-3">
+                            <label for="code" class="form-label">Code</label>
+                            <input type="text" class="form-control" id="code" name="code" required
+                                   inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+                        </div>
+                        <button type="submit" id="tfSubmit" class="btn btn-primary">Continue</button>
+                        <div id="tfAlert" class="alert alert-danger d-none mt-4" role="alert"></div>
+                    </form>
+                </div>
+                <div id="tfEnrol" class="d-none">
+                    <p id="tfEnrolDue" class="alert alert-warning d-none"></p>
+                    <p>Two factor authentication is required for your account.  Install an authenticator app on
+                        your phone, such as Google Authenticator or Microsoft Authenticator, then scan this code
+                        with it and enter the 6 digit code it shows.</p>
+                    <img id="tfQr" class="mb-3 d-none" width="240" height="240" alt="QR code to scan">
+                    <p>Or type this key into the app: <code id="tfSecret"></code></p>
+                    <form id="tfEnrolForm">
+                        <div class="mb-3">
+                            <label for="enrolCode" class="form-label">Code</label>
+                            <input type="text" class="form-control" id="enrolCode" name="enrolCode" required
+                                   inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+                        </div>
+                        <button type="submit" id="tfEnrolSubmit" class="btn btn-primary">Turn on</button>
+                        <a id="tfLater" class="btn btn-secondary d-none" href="/app/">Later</a>
+                        <div id="tfEnrolAlert" class="alert alert-danger d-none mt-4" role="alert"></div>
+                    </form>
+                </div>
                 <p class="mt-4 text-muted">
                     Lost your device? Ask an administrator to reset your two factor authentication.
                 </p>

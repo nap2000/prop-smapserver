@@ -251,6 +251,7 @@ const moment = window.moment;
 
 			var otherObj = {
 				password_strength: $('#o_p_strength').val() || 0,
+				two_factor_required: $('#o_two_factor_required').is(':checked'),
 				timeZone: $('#o_tz').val(),
 				locale: $('#o_language').val(),
 				map_source: $('#o_map_source').val()
@@ -845,6 +846,8 @@ const moment = window.moment;
 		// Password strength is a security setting
 		$('#o_p_strength').prop('disabled', !globals.gIsSecurityAdministrator);
 		$('#o_p_strength_msg').toggleClass('d-none', !!globals.gIsSecurityAdministrator);
+		$('#o_two_factor_required').prop('disabled', !globals.gIsSecurityAdministrator);
+		$('#o_two_factor_required_msg').toggleClass('d-none', !!globals.gIsSecurityAdministrator);
 		if(globals.gIsServerOwner) {
 			getCustomCss();
 		}
@@ -949,6 +952,8 @@ const moment = window.moment;
 		$('#s_sec_mgr_del').prop('checked', data.sec_mgr_del);
 		$('#s_keep_audit_years').val(data.keep_audit_years || 7);
 		$('#s_allow_erase').prop('checked', data.allow_erase !== false);
+		$('#s_two_factor_required').prop('checked', !!data.two_factor_required);
+		$('#s_two_factor_grace_days').val(typeof data.two_factor_grace_days === 'number' ? data.two_factor_grace_days : 14);
 		$('#s_keep_purge_days').val(typeof data.keep_purge_days === 'number' ? data.keep_purge_days : 100);
 		$('#s_keep_log_days').val(data.keep_log_days || 365);
 		$('#s_keep_view_log_days').val(data.keep_view_log_days || 100);
@@ -1013,6 +1018,8 @@ const moment = window.moment;
 				keep_log_archive_years: intOr($('#s_keep_log_archive_years').val(), 7),
 				keep_trail_days: intOr($('#s_keep_trail_days').val(), 100),
 				allow_erase: $('#s_allow_erase').is(':checked'),
+				two_factor_required: $('#s_two_factor_required').is(':checked'),
+				two_factor_grace_days: intOr($('#s_two_factor_grace_days').val(), 14),
 				keep_purge_days: intOr($('#s_keep_purge_days').val(), 100),
 				keep_report_days: intOr($('#s_keep_report_days').val(), 365),
 				self_registration: $('#s_self_registration').prop('checked'),
@@ -1340,6 +1347,7 @@ const moment = window.moment;
 				removeHourglass();
 				if(handleLogout(other)) {
 					$('#o_p_strength').val(other.password_strength);
+					$('#o_two_factor_required').prop('checked', !!other.two_factor_required);
 					$('#o_tz').val(other.timeZone || 'UTC');
 					addLanguageOptions($('#o_language'), other.locale);
 					$('#o_map_source').val(other.map_source);

@@ -62,6 +62,74 @@ function getNext() {
     return safeTarget(params.get('next'));
 }
 
+/*
+ * Error text from a failed call, or send the user back to log on if the session has expired
+ */
+function failed(xhr, err, $alert) {
+    if (xhr.status === 401 || (xhr.responseText || '').indexOf('notloggedin') >= 0) {
+        window.location.href = '/inlineLogin.html';     // Session has expired
+        return;
+    }
+    $alert.removeClass('d-none').text(xhr.responseText || err || 'That code is not correct');
+}
+
+/*
+ * The code was accepted, either at the challenge or to finish enrolment
+ */
+function submitCode(url, $input, $button, $alert) {
+    var code = $input.val();
+    if (!code) {
+        return;
+    }
+    $alert.addClass('d-none').text('');
+    $button.prop('disabled', true);
+    $.ajax({
+        type: 'POST',
+        url: url,
+        cache: false,
+        contentType: 'application/x-www-form-urlencoded',
+        data: {code: code},
+        success: function () {
+            window.location.href = getNext();
+        },
+        error: function (xhr, textStatus, err) {
+            $button.prop('disabled', false);
+            $input.val('').focus();
+            failed(xhr, err, $alert);
+        }
+    });
+}
+
+/*
+ * Two factor is required of this user and not set up.  Start enrolment and show the key to add
+ * to the authenticator app.
+ */
+function showEnrol(status) {
+    $('#tfEnrol').removeClass('d-none');
+    if (status.due && !status.mustEnrol) {
+        var due = new Date(status.due);
+        $('#tfEnrolDue').removeClass('d-none')
+            .text('Two factor authentication is required from ' + due.toLocaleDateString() + '.');
+        $('#tfLater').removeClass('d-none').attr('href', getNext());
+    }
+    $.ajax({
+        type: 'POST',
+        url: '/surveyKPI/twofactor/enrol',
+        cache: false,
+        dataType: 'json',
+        success: function (data) {
+            if (data.qrPng && data.qrPng.indexOf('data:image/png;base64,') === 0) {
+                $('#tfQr').attr('src', data.qrPng).removeClass('d-none');
+            }
+            $('#tfSecret').text(data.secret || '');
+            $('#enrolCode').focus();
+        },
+        error: function (xhr, textStatus, err) {
+            failed(xhr, err, $('#tfEnrolAlert'));
+        }
+    });
+}
+
 $(document).ready(function () {
 
     if (typeof setTheme === 'function') {
@@ -70,35 +138,35 @@ $(document).ready(function () {
 
     $('#tfChallengeForm').on('submit', function (e) {
         e.preventDefault();
+        submitCode('/surveyKPI/twofactor/verify', $('#code'), $('#tfSubmit'), $('#tfAlert'));
+    });
 
-        var code = $('#code').val();
-        if (!code) {
-            return;
-        }
+    $('#tfEnrolForm').on('submit', function (e) {
+        e.preventDefault();
+        submitCode('/surveyKPI/twofactor/confirm', $('#enrolCode'), $('#tfEnrolSubmit'), $('#tfEnrolAlert'));
+    });
 
-        $('#tfAlert').addClass('d-none').text('');
-        $('#tfSubmit').prop('disabled', true);
-
-        $.ajax({
-            type: 'POST',
-            url: '/surveyKPI/twofactor/verify',
-            cache: false,
-            contentType: 'application/x-www-form-urlencoded',
-            data: {code: code},
-            success: function () {
+    /*
+     * A user who has two factor set up gets the challenge.  One who is required to set it up, and
+     * has not, gets enrolment.  Anyone else has nothing to do here.
+     */
+    $.ajax({
+        url: '/surveyKPI/twofactor/status',
+        cache: false,
+        dataType: 'json',
+        success: function (status) {
+            if (status.enabled) {
+                $('#tfChallenge').removeClass('d-none');
+                $('#code').focus();
+            } else if (status.required) {
+                showEnrol(status);
+            } else {
                 window.location.href = getNext();
-            },
-            error: function (xhr, textStatus, err) {
-                $('#tfSubmit').prop('disabled', false);
-                $('#code').val('').focus();
-
-                if (xhr.status === 401 || (xhr.responseText || '').indexOf('notloggedin') >= 0) {
-                    window.location.href = '/inlineLogin.html';     // Session has expired
-                    return;
-                }
-                $('#tfAlert').removeClass('d-none')
-                    .text(xhr.responseText || err || 'That code is not correct');
             }
-        });
+        },
+        error: function (xhr, textStatus, err) {
+            $('#tfChallenge').removeClass('d-none');
+            failed(xhr, err, $('#tfAlert'));
+        }
     });
 });

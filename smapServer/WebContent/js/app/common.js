@@ -1430,6 +1430,10 @@ function getLoggedInUser(callback, getAll, getProjects, getOrganisationsFn, hide
 			if(handleLogout(data)) {
 				var i;
 
+				if(checkTwoFactorDue(data)) {
+					return;
+				}
+
 				globals.gServerCanSendEmail = data.sendEmail;
 
 				globals.gEmailEnabled = data.allow_email;
@@ -7830,6 +7834,43 @@ function goToTwoFactor() {
 	}
 	window.location.href = '/app/twoFactor.html?next='
 		+ encodeURIComponent(window.location.pathname + window.location.search);
+}
+
+/*
+ * Two factor authentication is required of the user and has not been set up.  Once the due date
+ * has passed send them to set it up, before then show a banner with the date.
+ * Returns true if the page is being left.
+ */
+function checkTwoFactorDue(user) {
+	if(!user || !user.twoFactorEnrolRequired || !user.twoFactorDue) {
+		return false;
+	}
+	var due = new Date(user.twoFactorDue);
+	if(isNaN(due.getTime())) {
+		return false;
+	}
+	if(due.getTime() <= Date.now()) {
+		goToTwoFactor();
+		return true;
+	}
+	if(sessionStorage.getItem('smap_2fa_later') === 'true' || $('#two_factor_banner').length > 0) {
+		return false;
+	}
+
+	var $banner = $('<div id="two_factor_banner" class="alert alert-warning d-flex align-items-center mb-0" role="alert"></div>');
+	$banner.append($('<span class="me-3"></span>').text(
+		localise.set["c_2fa_due_banner"].replace("%s1", due.toLocaleDateString())));
+	$banner.append($('<a class="btn btn-sm btn-primary me-2"></a>')
+		.text(localise.set["c_2fa_setup"])
+		.attr('href', '/app/twoFactor.html?next=' + encodeURIComponent(window.location.pathname + window.location.search)));
+	$banner.append($('<button type="button" class="btn btn-sm btn-secondary"></button>')
+		.text(localise.set["c_2fa_later"])
+		.on('click', function() {
+			sessionStorage.setItem('smap_2fa_later', 'true');
+			$('#two_factor_banner').remove();
+		}));
+	$('body').prepend($banner);
+	return false;
 }
 
 function isTwoFactorRequired(data) {
