@@ -39,8 +39,7 @@
 - fieldManagerClient: `cd fieldManagerClient && ./dep.sh [develop]`
 - fieldAnalysis: `cd fieldAnalysis && ./dep.sh [develop]`
 - myWork: `cd myWork && ./dep.sh [develop]`
-- RequireJS build: `node tools/r_2_3_6.js -o tools/build.js` (module-specific).
-- myWork webpack build: `cd myWork && npm run build` (prod) or `npm run build:dev`.
+- Webpack build per module: `cd <module> && npm run build` (prod) or `npm run build:dev`.
 - Dep scripts package tarballs to `~/deploy/smap/deploy/version1`.
 - Dep scripts copy assets to `$WEBSITE_DOCS/...` and restart apache.
 - Be careful: dep scripts `rm -rf` target dirs; confirm paths before running.
@@ -68,8 +67,8 @@
 - Use `"use strict"` at top where missing when feasible.
 - Prefer `const`/`let` for new code; leave existing `var` unless nearby refactor.
 - Types: JavaScript only; avoid TS/Flow; add JSDoc only where pattern exists.
-- Convert AMD `define([...], function(...) { ... })`/`require([...], ...)` modules to ES modules when touching files.
-- Replace globals from previous AMD modules with explicit `export` and `import` usage.
+- All app code is ES modules bundled by webpack; do not add AMD `define`/`require` or RequireJS config.
+- Use explicit `export` and `import` rather than globals.
 - Keep dependency lists sorted logically: core libs, shared app modules, feature modules.
 - Avoid polluting globals; use exports and imports instead of `window.*`.
 - Prefer pure functions; minimize side effects in init blocks.
@@ -85,11 +84,10 @@
 - DOM refs prefixed `$` when jQuery objects (follow existing code like `$gCurrentRow`).
 - Booleans readable (`isX`, `hasX`, `shouldX`).
 
-## Imports / Requires
+## Imports
 - Group external libs first, then shared app modules, then feature modules.
-- Match parameter order with dependency array exactly.
-- Avoid circular requires; reuse shared modules instead of duplicate logic.
-- Keep `require.config` paths relative to module layout; do not break baseUrl assumptions.
+- Avoid circular imports; reuse shared modules instead of duplicate logic.
+- Import paths are relative to the importing file; webpack config in each module sets entry points and aliases.
 
 ## Error Handling
 - Use `bootbox` dialogs where pattern exists for user-facing errors.
@@ -131,7 +129,7 @@
 - Legacy code may mix tabs/spaces; preserve surrounding style.
 - Large files: read in chunks; avoid mass changes.
 - Internationalization matters; avoid hardcoding locale-specific strings.
-- Be conservative with dependency upgrades; repository uses older RequireJS setup.
+- Be conservative with dependency upgrades; check the webpack build and the pages after an upgrade.
 
 ## When Adding Tests (future)
 - Place tests alongside module with clear npm script added to module `package.json`.
@@ -141,7 +139,6 @@
 - `./depAll.sh` — run all module deploys.
 - `cd smapServer && ./dep.sh develop` — build without minify deletion for smapServer.
 - `cd <module> && npm run build` — webpack build of one module only.
-- `cd myWork && node tools/r_2_3_6.js -o tools/build.js` — run require build only.
 - `sudo apachectl restart` — used by dep scripts; ensure permissions.
 
 ## Contact
