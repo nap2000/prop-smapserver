@@ -10,7 +10,7 @@
 - Start with the smapServer module. This contains library files for other modules but is not itself dependent on the other modules.
 - First remove Modernizr. Replace its use in files with other webpack compatible approaches that achieve the same thing. Then stop and test.
 - Then end the use of uglify.  This only reduces file sizes but will not be used in the webpack version. Then stop and test.
-- Do not remove tools such as grunt that will become obsolete.  These will still be required if the changes have to be reverted or an older version has to be built
+- Grunt and its Gruntfiles were removed once the webpack builds replaced them (2026-12).  An older version is built from its own commit, which still has them.
 - Find javascript files that are loaded as shared modules and refactor them to use ES module exports
 - Ask for confirmation before changing or deleting any file
 - Update this file n the "Lessons learned" section with anything learn't during the migration

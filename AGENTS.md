@@ -15,13 +15,12 @@
 - Module `fieldManagerClient`: admin/field manager UI assets.
 - Module `fieldAnalysis`: internal dashboard UI assets.
 - Module `myWork`: webforms manager UI assets.
-- Each module has `tools/r_2_3_6.js` and `Gruntfile.js` for minify.
+- Each module has a `webpack.config.js`; `npm run build` bundles and minifies.
 
 ## Prerequisites
-- Node + npm available (grunt runs via local devDependencies and grunt-cli dependency).
+- Node + npm available.
 - Apache deploy target set by env var `WEBSITE_DOCS`.
 - `~/deploy/smap/deploy/version1` directory expected by dep scripts.
-- `grunt` available (uses `grunt-contrib-uglify`).
 - Scripts assume macOS/Linux, tar available.
 
 ## Install Dependencies
@@ -31,7 +30,6 @@
 - `cd fieldManagerClient && npm install`
 - `cd fieldAnalysis && npm install`
 - `cd myWork && npm install`
-- For global grunt CLI if missing: `npm install -g grunt-cli` (avoid unless necessary).
 
 ## Build / Minify / Deploy
 - Top-level all-modules deploy: `./depAll.sh [develop]` from repo root.
@@ -41,7 +39,6 @@
 - fieldManagerClient: `cd fieldManagerClient && ./dep.sh [develop]`
 - fieldAnalysis: `cd fieldAnalysis && ./dep.sh [develop]`
 - myWork: `cd myWork && ./dep.sh [develop]`
-- Grunt default task per module minifies JS per `Gruntfile.js`.
 - RequireJS build: `node tools/r_2_3_6.js -o tools/build.js` (module-specific).
 - myWork webpack build: `cd myWork && npm run build` (prod) or `npm run build:dev`.
 - Dep scripts package tarballs to `~/deploy/smap/deploy/version1`.
@@ -49,7 +46,7 @@
 - Be careful: dep scripts `rm -rf` target dirs; confirm paths before running.
 
 ## Running a Single Step Without Full Deploy
-- Minify only (smapServer example): `cd smapServer && grunt`
+- Build only (smapServer example): `cd smapServer && npm run build`
 - Copy non-minified for develop (smapServer): `cd smapServer && cp WebContent/js/edit.js WebContent/js/edit.min.js` (dep.sh handles when `develop`).
 - For tasks/fieldManagerClient/fieldAnalysis similar pattern copying .js to .min.js when develop.
 - myWork webpack only: `cd myWork && npm run build:dev`.
@@ -143,9 +140,7 @@
 ## Quick Reference Commands
 - `./depAll.sh` — run all module deploys.
 - `cd smapServer && ./dep.sh develop` — build without minify deletion for smapServer.
-- `cd tasks && grunt` — minify task scripts only.
-- `cd fieldManagerClient && grunt` — minify field manager scripts only.
-- `cd fieldAnalysis && grunt` — minify dashboard scripts only.
+- `cd <module> && npm run build` — webpack build of one module only.
 - `cd myWork && node tools/r_2_3_6.js -o tools/build.js` — run require build only.
 - `sudo apachectl restart` — used by dep scripts; ensure permissions.
 
