@@ -542,6 +542,14 @@ localise.initLocale(gUserLocale).then(function() {
                     return;
                 }
                 var $s = $('#cms_rt_status');
+                // Retention is for cases: without a status question and closed statuses it can only be cleared
+                if(!s.caseStatus) {
+                    $s.append($('<div class="text-danger">').text(localise.set["cm_rt_nocase"]));
+                    if(s.months <= 0) {
+                        $('#cms_rm, #cms_ra').prop('disabled', true);
+                    }
+                    return;
+                }
                 if(s.months > 0) {
                     $s.append($('<div>').text(localise.set["cm_rt_due"].replace('%s1', s.dueNow).replace('%s2', s.dueSoon)));
                 }
