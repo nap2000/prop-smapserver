@@ -286,6 +286,9 @@ localise.initLocale(gUserLocale).then(function() {
         }
 
         function currentSurveyDone() {
+            // Retention disposes of cases, so only a security manager can change it; others see it
+            $('#cms_rm, #cms_ra').prop('disabled', !globals.gIsSecurityAdministrator);
+            $('#cms_rt_sec').toggleClass('d-none', !!globals.gIsSecurityAdministrator);
             getGroupStatusQuestions($('#cms_sq, #cms_cq'), globals.gCurrentSurvey, true);
             getGroupKeys($('#key'), $('#key_policy'), globals.gCurrentSurvey);
             getGroupSurveys(globals.gCurrentSurvey, groupSurveysDone);

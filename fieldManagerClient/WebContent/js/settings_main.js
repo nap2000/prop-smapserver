@@ -848,6 +848,8 @@ const moment = window.moment;
 		$('#o_p_strength_msg').toggleClass('d-none', !!globals.gIsSecurityAdministrator);
 		$('#o_two_factor_required').prop('disabled', !globals.gIsSecurityAdministrator);
 		$('#o_two_factor_required_msg').toggleClass('d-none', !!globals.gIsSecurityAdministrator);
+		$('#enable_redact').prop('disabled', !globals.gIsSecurityAdministrator);
+		$('#enable_redact_msg').toggleClass('d-none', !!globals.gIsSecurityAdministrator);
 		if(globals.gIsServerOwner) {
 			getCustomCss();
 		}

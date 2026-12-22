@@ -1709,9 +1709,9 @@ const moment = window.moment;
 			filterOrg = false;
 		}
 
-		// Only an administrator can clear someone else's two factor - the server enforces
+		// Only a security manager can clear someone else's two factor or set a due date - the server enforces
 		// this too, this just keeps the button off screens where it would always fail
-		canResetTwoFactor = globals.gIsAdministrator || globals.gIsOrgAdministrator;
+		canResetTwoFactor = globals.gIsSecurityAdministrator;
 
 		h[++idx] = '<div class="table-responsive">';
 		h[++idx] = '<table class="table table-striped">';
